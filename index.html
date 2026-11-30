@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRINETRA – Unified Public Help & Response System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Devanagari for crisp Hindi & English rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Leaflet CSS & JS for Interactive Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom pulse animation for Emergency SOS */
+    @keyframes sosPulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+      70% { box-shadow: 0 0 0 16px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .sos-pulse {
+      animation: sosPulse 2s infinite;
+    }
+    /* Custom Leaflet marker divIcon styling */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      color: white;
+      font-weight: 700;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease;
+    }
+    .custom-pin:hover {
+      transform: scale(1.18);
+      z-index: 9999 !important;
+    }
+    /* Smooth view transitions */
+    .view-section {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Hide scrollbar for horizontal nav pills on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP SAFETY & DEMO DISCLAIMER BAR -->
+  <div class="bg-slate-900 text-slate-100 text-xs py-2 px-4 border-b border-slate-700">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-center sm:text-left">
+        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/40 shrink-0">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i> <span data-i18n="safetyNoticeTag">PUBLIC SAFETY NOTICE</span>
+        </span>
+        <span data-i18n="safetyDisclaimer">
+          TRINETRA is a citizen reporting & coordination platform, NOT a replacement for official emergency services. In immediate life-threatening danger, dial <strong>112</strong> directly.
+        </span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-medium" data-i18n="demoBadge">
+          Demo Data / Simulated Live Records
+        </span>
+        <button onclick="resetDemoData()" class="text-slate-300 hover:text-white underline text-xs ml-1" title="Restore initial sample dataset">
+          <i class="fa-solid fa-rotate-right"></i> <span data-i18n="resetBtn">Reset Demo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand Logo -->
+        <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 via-slate-800 to-sky-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+            <i class="fa-solid fa-eye text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xl font-extrabold tracking-tight text-slate-900">TRINETRA</span>
+              <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">Unified System</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-tight hidden sm:block" data-i18n="brandSubtitle">Unified Public Help & Response System</p>
+          </div>
+        </button>
+
+        <!-- Primary Nav Links (Desktop) -->
+        <nav class="hidden lg:flex items-center gap-1">
+          <button onclick="navigateTo('home')" data-nav="home" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-house mr-1.5 text-slate-400"></i><span data-i18n="navHome">Home</span>
+          </button>
+          <button onclick="navigateTo('report')" data-nav="report" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-file-circle-plus mr-1.5 text-slate-400"></i><span data-i18n="navReport">Report Issue</span>
+          </button>
+          <button onclick="navigateTo('map')" data-nav="map" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-map-location-dot mr-1.5 text-slate-400"></i><span data-i18n="navMap">Public Map</span>
+          </button>
+          <button onclick="navigateTo('track')" data-nav="track" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-magnifying-glass-location mr-1.5 text-slate-400"></i><span data-i18n="navTrack">Track & Verify</span>
+          </button>
+          <button onclick="navigateTo('dashboards')" data-nav="dashboards" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-shield-halved mr-1.5 text-slate-400"></i><span data-i18n="navAuthority">Authority Portals</span>
+          </button>
+          <button onclick="navigateTo('medical')" data-nav="medical" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"><i class="fa-solid fa-heart-pulse mr-1.5 text-sky-500"></i>Medical Help</button>
+          <button onclick="navigateTo('stats')" data-nav="stats" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-chart-pie mr-1.5 text-slate-400"></i><span data-i18n="navStats">Performance</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls: Language Toggle & Quick SOS -->
+        <div class="flex items-center gap-2">
+          <!-- Bilingual Toggle -->
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
+            <button id="langEnBtn" onclick="setLanguage('en')" class="px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition">EN</button>
+            <button id="langHiBtn" onclick="setLanguage('hi')" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">हिंदी</button>
+          </div>
+
+          <!-- Header Quick SOS Trigger -->
+          <button onclick="openSosModal()" class="sos-pulse inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md transition">
+            <i class="fa-solid fa-bell-concierge"></i>
+            <span>SOS 112</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Nav Bar -->
+      <div class="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 pt-1 border-t border-slate-100">
+        <button onclick="navigateTo('home')" data-nav="home" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-house mr-1"></i><span data-i18n="navHome">Home</span>
+        </button>
+        <button onclick="navigateTo('report')" data-nav="report" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-plus mr-1"></i><span data-i18n="navReport">Report</span>
+        </button>
+        <button onclick="navigateTo('map')" data-nav="map" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-map mr-1"></i><span data-i18n="navMap">Public Map</span>
+        </button>
+        <button onclick="navigateTo('track')" data-nav="track" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-check-double mr-1"></i><span data-i18n="navTrack">Track & Verify</span>
+        </button>
+        <button onclick="navigateTo('dashboards')" data-nav="dashboards" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-user-shield mr-1"></i><span data-i18n="navAuthority">Authority</span>
+        </button>
+        <button onclick="navigateTo('medical')" data-nav="medical" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700"><i class="fa-solid fa-heart-pulse mr-1"></i>Medical</button>
+        <button onclick="navigateTo('stats')" data-nav="stats" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+          <i class="fa-solid fa-chart-simple mr-1"></i><span data-i18n="navStats">Stats</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =========================================================
+         VIEW 1: HOME PAGE
+    ========================================================= -->
+    <section id="view-home" class="view-section space-y-8">
+      <!-- HERO SECTION -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-6 sm:p-10 shadow-xl border border-slate-700">
+        <div class="relative z-10 max-w-4xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold tracking-wide text-sky-300 mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span data-i18n="heroBadge">RAIPUR CIVIC & EMERGENCY COORDINATION HUB</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+            TRINETRA – <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-amber-200 to-sky-400" data-i18n="heroTitleAccent">Unified Public Help & Response</span>
+          </h1>
+          <p class="mt-3 text-base sm:text-lg font-bold tracking-wider uppercase text-amber-300" data-i18n="heroTagline">
+            ONE PLATFORM. EVERY PROBLEM. FASTER ACTION.
+          </p>
+          <p class="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed" data-i18n="heroDesc">
+            Connect directly with emergency response teams and municipal authorities through one transparent interface. Report life-threatening emergencies or everyday civic issues, track real-time resolution, and verify completed municipal work.
+          </p>
+
+          <!-- 5 PROMINENT HOMEPAGE ACTION BUTTONS -->
+          <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <!-- 1. SOS – GET EMERGENCY HELP -->
+            <button onclick="openSosModal()" class="flex flex-col items-center justify-center text-center p-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold shadow-lg shadow-red-900/40 border border-red-400/40 transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-kit-medical text-2xl mb-1.5"></i>
+              <span class="text-xs tracking-wide uppercase" data-i18n="btnSos">SOS – GET EMERGENCY HELP</span>
+            </button>
+
+            <!-- 2. REPORT AN EMERGENCY -->
+            <button onclick="startReport('emergency')" class="flex flex-col items-center justify-center text-center p-4 rounded-2xl bg-rose-950/90 hover:bg-rose-900 text-rose-100 font-bold border border-red-500/50 shadow-md transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-truck-medical text-2xl text-red-400 mb-1.5"></i>
+              <span class="text-xs tracking-wide uppercase" data-i18n="btnReportEmergency">REPORT AN EMERGENCY</span>
+            </button>
+
+            <!-- 3. REPORT A LOCAL PROBLEM -->
+            <button onclick="startReport('civic')" class="flex flex-col items-center justify-center text-center p-4 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-bold shadow-lg shadow-sky-900/40 border border-sky-300/40 transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-city text-2xl mb-1.5"></i>
+              <span class="text-xs tracking-wide uppercase" data-i18n="btnReportLocal">REPORT A LOCAL PROBLEM</span>
+            </button>
+
+            <!-- 4. VIEW PUBLIC REPORTS -->
+            <button onclick="navigateTo('map')" class="flex flex-col items-center justify-center text-center p-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20 backdrop-blur transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-map-location-dot text-2xl text-emerald-300 mb-1.5"></i>
+              <span class="text-xs tracking-wide uppercase" data-i18n="btnViewMap">VIEW PUBLIC REPORTS</span>
+            </button>
+
+            <!-- 5. TRACK MY REPORT -->
+            <button onclick="navigateTo('track')" class="flex flex-col items-center justify-center text-center p-4 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20 backdrop-blur transition transform hover:-translate-y-0.5">
+              <i class="fa-solid fa-clipboard-check text-2xl text-amber-300 mb-1.5"></i>
+              <span class="text-xs tracking-wide uppercase" data-i18n="btnTrackReport">TRACK MY REPORT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TWO CLEARLY SEPARATED SERVICE SECTIONS (EMERGENCY HELP vs LOCAL HELP) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- SECTION A: EMERGENCY HELP (RED THEME) -->
+        <div class="rounded-3xl bg-white border-2 border-red-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-red-700 to-red-600 px-6 py-5 text-white flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full" data-i18n="secATag">SECTION A • URGENT RESPONSE</span>
+              <h2 class="text-2xl font-extrabold mt-1" data-i18n="secATitle">EMERGENCY HELP</h2>
+              <p class="text-red-100 text-xs sm:text-sm" data-i18n="secASub">For life-threatening & urgent disaster situations</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-siren-on fa-triangle-exclamation"></i>
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
+            <div>
+              <p class="text-sm text-slate-600 mb-4" data-i18n="secADesc">
+                Separate high-priority workflow ensuring urgent emergencies are never mixed with routine municipal requests. Supports one-tap 112 calling, voice-to-text, GPS coordinates, and nearby emergency facilities.
+              </p>
+              <!-- Emergency Categories Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold">
+                <button onclick="startReport('emergency', 'Fire Accident')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-fire text-red-600"></i> <span data-i18n="catFire">Fire Accident</span>
+                </button>
+                <button onclick="startReport('emergency', 'Road Accident')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-car-burst text-red-600"></i> <span data-i18n="catRoadAcc">Road Accident</span>
+                </button>
+                <button onclick="startReport('emergency', 'Medical Emergency')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-heart-pulse text-red-600"></i> <span data-i18n="catMedical">Medical Emergency</span>
+                </button>
+                <button onclick="startReport('emergency', 'Flooding & Waterlogging')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-house-flood-water text-red-600"></i> <span data-i18n="catFlood">Flooding / Disaster</span>
+                </button>
+                <button onclick="startReport('emergency', 'Gas Leakage')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-fire-flame-simple text-red-600"></i> <span data-i18n="catGas">Gas Leakage</span>
+                </button>
+                <button onclick="startReport('emergency', 'Electrical Hazard')" class="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-900 border border-red-200 transition text-left">
+                  <i class="fa-solid fa-bolt text-red-600"></i> <span data-i18n="catElectric">Electrical Hazard</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Direct Helpline Strip & CTA -->
+            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <a href="tel:112" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow transition">
+                <i class="fa-solid fa-phone-volume"></i> <span data-i18n="call112Now">Call 112 Helpline Now</span>
+              </a>
+              <button onclick="startReport('emergency')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-sm border border-red-200 transition">
+                <i class="fa-solid fa-pen-to-square"></i> <span data-i18n="fileEmergencyBtn">Submit Emergency Report</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION B: LOCAL HELP (CYAN / BLUE THEME) -->
+        <div class="rounded-3xl bg-white border-2 border-sky-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-sky-700 to-cyan-600 px-6 py-5 text-white flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest bg-white/20 px-2.5 py-0.5 rounded-full" data-i18n="secBTag">SECTION B • CIVIC ACCOUNTABILITY</span>
+              <h2 class="text-2xl font-extrabold mt-1" data-i18n="secBTitle">LOCAL CIVIC HELP</h2>
+              <p class="text-sky-100 text-xs sm:text-sm" data-i18n="secBSub">For everyday municipal & neighborhood problems</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-screwdriver-wrench"></i>
+            </div>
+          </div>
+
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
+            <div>
+              <p class="text-sm text-slate-600 mb-4" data-i18n="secBDesc">
+                Automatic ward & municipal department routing with transparent progress tracking, completion photo proof, and mandatory Citizen Verification before closing any civic complaint.
+              </p>
+              <!-- Civic Categories Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold">
+                <button onclick="startReport('civic', 'Garbage Accumulation')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-trash-can text-sky-600"></i> <span data-i18n="catGarbage">Garbage & Waste</span>
+                </button>
+                <button onclick="startReport('civic', 'Damaged Water Pipeline')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-faucet-drip text-sky-600"></i> <span data-i18n="catWaterPipe">Water Pipeline</span>
+                </button>
+                <button onclick="startReport('civic', 'Blocked Drainage & Sewage')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-water text-sky-600"></i> <span data-i18n="catDrainage">Blocked Drainage</span>
+                </button>
+                <button onclick="startReport('civic', 'Potholes & Damaged Roads')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-road text-sky-600"></i> <span data-i18n="catRoads">Potholes & Roads</span>
+                </button>
+                <button onclick="startReport('civic', 'Broken Streetlights')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-lightbulb text-sky-600"></i> <span data-i18n="catLights">Streetlights</span>
+                </button>
+                <button onclick="startReport('civic', 'Damaged Footpath & Open Manhole')" class="flex items-center gap-2 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 transition text-left">
+                  <i class="fa-solid fa-person-walking-dashed-line-arrow-right text-sky-600"></i> <span data-i18n="catManhole">Open Manhole</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Civic CTA Strip -->
+            <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <button onclick="startReport('civic')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow transition">
+                <i class="fa-solid fa-file-pen"></i> <span data-i18n="fileCivicBtn">Register Civic Complaint</span>
+              </button>
+              <button onclick="navigateTo('track')" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-sm border border-sky-200 transition">
+                <i class="fa-solid fa-circle-check"></i> <span data-i18n="verifyWorkBtn">Verify Completed Work</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE SNAPSHOT: RECENT REPORTS & NEARBY EMERGENCY FACILITIES -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Recent Public Feed -->
+        <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900" data-i18n="recentActivityTitle">Recent Public Reports & Live Status</h3>
+              <p class="text-xs text-slate-500" data-i18n="recentActivitySub">Click any report to view full timeline, photos, or verify resolution</p>
+            </div>
+            <button onclick="navigateTo('map')" class="text-xs font-bold text-sky-600 hover:text-sky-800">
+              <span data-i18n="viewAllMap">Open Public Map</span> <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+          <div id="homeRecentList" class="space-y-3"></div>
+        </div>
+
+        <!-- Nearby Verified Emergency Facilities (Raipur Demo Reference) -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-extrabold text-slate-900" data-i18n="nearbyFacilitiesTitle">Emergency Helplines & Facilities</h3>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-700">24x7</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-4" data-i18n="nearbyFacilitiesSub">Tap any number to launch your phone dialer immediately.</p>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-5">
+              <a href="tel:112" class="p-3 rounded-xl bg-red-600 text-white hover:bg-red-700 transition flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] opacity-90">National Emergency</div>
+                  <div class="text-lg font-extrabold">112</div>
+                </div>
+                <i class="fa-solid fa-phone"></i>
+              </a>
+              <a href="tel:101" class="p-3 rounded-xl bg-orange-600 text-white hover:bg-orange-700 transition flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] opacity-90">Fire Brigade</div>
+                  <div class="text-lg font-extrabold">101</div>
+                </div>
+                <i class="fa-solid fa-fire-extinguisher"></i>
+              </a>
+              <a href="tel:108" class="p-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] opacity-90">Ambulance</div>
+                  <div class="text-lg font-extrabold">108</div>
+                </div>
+                <i class="fa-solid fa-truck-medical"></i>
+              </a>
+              <a href="tel:100" class="p-3 rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] opacity-90">Police Control</div>
+                  <div class="text-lg font-extrabold">100</div>
+                </div>
+                <i class="fa-solid fa-shield"></i>
+              </a>
+            </div>
+
+            <div class="space-y-2.5 border-t border-slate-100 pt-4">
+              <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">Verified Local Response Centers</div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div class="font-bold text-slate-900"><i class="fa-solid fa-hospital text-red-600 mr-1.5"></i>Dr. B.R. Ambedkar Memorial Hospital</div>
+                <div class="text-slate-500 mt-0.5">Jail Road, Raipur • Trauma & Burn Unit Available</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div class="font-bold text-slate-900"><i class="fa-solid fa-fire text-orange-600 mr-1.5"></i>Central Fire & Emergency Station</div>
+                <div class="text-slate-500 mt-0.5">Byron Bazar, Raipur • 4 Fire Tenders on Standby</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div class="font-bold text-slate-900"><i class="fa-solid fa-building-columns text-sky-600 mr-1.5"></i>RMC Central Civic Control Room</div>
+                <div class="text-slate-500 mt-0.5">Nagar Nigam HQ, Raipur • Ward 1–70 Coordination</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: SMART REPORTING SYSTEM (3 OPTIONS)
+    ========================================================= -->
+    <section id="view-report" class="view-section hidden space-y-6">
+      <div class="max-w-4xl mx-auto">
+        <div class="mb-6">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900" data-i18n="smartReportTitle">Smart Unified Reporting Portal</h2>
+          <p class="text-sm text-slate-600 mt-1" data-i18n="smartReportSub">Select a reporting mode below. TRINETRA routes emergencies and municipal complaints through separate priority pipelines.</p>
+        </div>
+
+        <!-- 3-OPTION SELECTOR -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <button id="modeBtnEmergency" onclick="selectReportMode('emergency')" class="p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 bg-red-50 border-red-600 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+              <div class="font-extrabold text-red-900 text-sm" data-i18n="opt1Title">1. Emergency Report</div>
+              <div class="text-xs text-red-700 mt-0.5" data-i18n="opt1Desc">Urgent life-safety & disaster alerts</div>
+            </div>
+          </button>
+
+          <button id="modeBtnCivic" onclick="selectReportMode('civic')" class="p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 bg-white border-slate-200 hover:border-sky-400">
+            <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-city"></i>
+            </div>
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm" data-i18n="opt2Title">2. Local Problem Report</div>
+              <div class="text-xs text-slate-600 mt-0.5" data-i18n="opt2Desc">Everyday civic & municipal issues</div>
+            </div>
+          </button>
+
+          <button id="modeBtnCall" onclick="selectReportMode('call')" class="p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 bg-white border-slate-200 hover:border-amber-400">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-phone-volume"></i>
+            </div>
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm" data-i18n="opt3Title">3. Call for Help</div>
+              <div class="text-xs text-slate-600 mt-0.5" data-i18n="opt3Desc">Direct official emergency helplines</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- OPTION 3 PANEL: CALL FOR HELP DIRECTORY -->
+        <div id="callForHelpPanel" class="hidden bg-white rounded-3xl border-2 border-red-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-start gap-3">
+            <i class="fa-solid fa-circle-exclamation text-red-600 text-xl mt-0.5"></i>
+            <div class="text-sm text-red-900">
+              <strong>Direct Emergency Dialing:</strong> Tapping any button below opens your device's native phone dialer immediately. TRINETRA does not intercept or delay emergency calls.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <a href="tel:112" class="p-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">All-In-One</span>
+                <i class="fa-solid fa-phone text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">112</div>
+                <div class="font-bold text-sm mt-1">National Emergency Helpline</div>
+                <div class="text-xs text-red-100 mt-0.5">Police, Fire, Ambulance Unified</div>
+              </div>
+            </a>
+
+            <a href="tel:101" class="p-5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Fire & Rescue</span>
+                <i class="fa-solid fa-fire text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">101</div>
+                <div class="font-bold text-sm mt-1">Fire Brigade & Gas Leak</div>
+                <div class="text-xs text-orange-100 mt-0.5">Immediate Fire & Collapse Rescue</div>
+              </div>
+            </a>
+
+            <a href="tel:108" class="p-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Medical</span>
+                <i class="fa-solid fa-truck-medical text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">108</div>
+                <div class="font-bold text-sm mt-1">Emergency Ambulance</div>
+                <div class="text-xs text-emerald-100 mt-0.5">24x7 Critical Medical Transport</div>
+              </div>
+            </a>
+
+            <a href="tel:100" class="p-5 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Law & Order</span>
+                <i class="fa-solid fa-shield-halved text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">100</div>
+                <div class="font-bold text-sm mt-1">Police Control Room</div>
+                <div class="text-xs text-slate-300 mt-0.5">Accidents, Crime & Missing Persons</div>
+              </div>
+            </a>
+
+            <a href="tel:1070" class="p-5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Disaster</span>
+                <i class="fa-solid fa-house-flood-water text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">1070</div>
+                <div class="font-bold text-sm mt-1">State Disaster Management</div>
+                <div class="text-xs text-indigo-100 mt-0.5">Floods, Landslides & Relief</div>
+              </div>
+            </a>
+
+            <a href="tel:1091" class="p-5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white shadow-md transition flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Safety</span>
+                <i class="fa-solid fa-person-dress text-xl"></i>
+              </div>
+              <div class="mt-4">
+                <div class="text-3xl font-black">1091</div>
+                <div class="font-bold text-sm mt-1">Women & Child Helpline</div>
+                <div class="text-xs text-purple-100 mt-0.5">24x7 Protection & Assistance</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- DYNAMIC REPORT FORM (EMERGENCY OR CIVIC) -->
+        <form id="smartReportForm" onsubmit="submitSmartReport(event)" class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <!-- Form Mode Header Banner -->
+          <div id="formBanner" class="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <i id="formBannerIcon" class="fa-solid fa-siren-on fa-triangle-exclamation text-red-600 text-xl"></i>
+              <div>
+                <h3 id="formBannerTitle" class="font-extrabold text-red-900 text-base">Urgent Emergency Incident Report</h3>
+                <p id="formBannerSub" class="text-xs text-red-700">Routed to Emergency Response Dashboard • High Priority</p>
+              </div>
+            </div>
+            <a id="formInlineCallBtn" href="tel:112" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 shrink-0">
+              <i class="fa-solid fa-phone mr-1"></i> Dial 112
+            </a>
+          </div>
+
+          <!-- Row 1: Category & Urgency / Ward -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                <span data-i18n="lblCategory">Problem / Incident Category</span> <span class="text-red-500">*</span>
+              </label>
+              <select id="reportCategory" required onchange="updateSmartRoutingPreview()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-white">
+              </select>
+            </div>
+
+            <!-- Dynamic Field: Priority (Emergency) OR Municipal Ward (Civic) -->
+            <div id="emergencyPriorityField">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Severity / Immediate Danger Level <span class="text-red-500">*</span>
+              </label>
+              <select id="reportSeverity" onchange="updateSmartRoutingPreview()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-red-500 bg-white">
+                <option value="Critical - Life Threatening">Critical – Immediate Life Threat</option>
+                <option value="High - Urgent Rescue Needed">High – Urgent Rescue / Medical Needed</option>
+                <option value="Moderate - Hazardous Situation">Moderate – Active Public Hazard</option>
+              </select>
+            </div>
+
+            <div id="civicWardField" class="hidden">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Municipal Ward (Raipur) <span class="text-red-500">*</span>
+              </label>
+              <select id="reportWard" onchange="updateSmartRoutingPreview()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-sky-500 bg-white">
+                <option value="Ward 14 - Civil Lines">Ward 14 – Civil Lines</option>
+                <option value="Ward 22 - Shankar Nagar">Ward 22 – Shankar Nagar</option>
+                <option value="Ward 31 - Tatibandh">Ward 31 – Tatibandh</option>
+                <option value="Ward 40 - Telibandha">Ward 40 – Telibandha</option>
+                <option value="Ward 48 - Pandri">Ward 48 – Pandri</option>
+                <option value="Ward 55 - Gudhiyari">Ward 55 – Gudhiyari</option>
+                <option value="Ward 62 - Devendra Nagar">Ward 62 – Devendra Nagar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Voice-to-Text & Editable Description -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <span data-i18n="lblDescription">Incident / Problem Description</span> <span class="text-red-500">*</span>
+              </label>
+              <!-- Voice Input Controls -->
+              <div class="flex items-center gap-2">
+                <button type="button" id="voiceRecordBtn" onclick="toggleVoiceRecognition()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  <i id="voiceMicIcon" class="fa-solid fa-microphone"></i>
+                  <span id="voiceBtnText" data-i18n="voiceSpeakBtn">Speak (Voice-to-Text)</span>
+                </button>
+                <button type="button" onclick="simulateVoiceSample()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300" title="Simulate voice transcription if microphone is unavailable">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Demo Voice</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="voiceStatusBox" class="hidden mb-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+              <span><i class="fa-solid fa-wave-square animate-pulse mr-1.5 text-red-600"></i><span id="voiceStatusMsg">Listening... Speak clearly into your microphone.</span></span>
+              <button type="button" onclick="stopVoiceRecognition()" class="font-bold underline">Stop</button>
+            </div>
+
+            <textarea id="reportDescription" rows="3" required placeholder="Describe what happened, landmarks, number of people affected, or civic issue details..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500"></textarea>
+
+            <!-- Voice Transcription Confirmation Checkbox (Shown when voice is used) -->
+            <div id="voiceConfirmWrapper" class="hidden mt-2 p-3 rounded-xl bg-sky-50 border border-sky-200">
+              <label class="flex items-start gap-2.5 text-xs text-sky-950 font-semibold cursor-pointer">
+                <input type="checkbox" id="voiceConfirmCheckbox" class="mt-0.5 rounded text-sky-600 focus:ring-sky-500" />
+                <span>I have reviewed the voice-to-text transcription above and confirm the text is accurate before submitting.</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Row 3: GPS Location & Manual Address -->
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <i class="fa-solid fa-location-crosshairs text-sky-600 mr-1"></i> Location & GPS Coordinates
+              </span>
+              <button type="button" onclick="captureGPSLocation()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+                <i class="fa-solid fa-location-dot"></i> <span data-i18n="btnUseGps">Share My GPS Location</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <input type="text" id="reportAddress" required placeholder="Enter street, landmark, colony, or area name..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white" />
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="reportLat" value="21.2514" readonly class="w-1/2 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" title="Latitude" />
+                <input type="text" id="reportLng" value="81.6296" readonly class="w-1/2 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-mono text-slate-600" title="Longitude" />
+              </div>
+            </div>
+            <p id="gpsStatusText" class="text-[11px] text-slate-500">Default centered on Raipur, Chhattisgarh (21.2514, 81.6296). Click "Share My GPS Location" for live device coordinates.</p>
+          </div>
+
+          <!-- Row 4: Photo / Video Evidence Upload & Reporter Privacy Info -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Upload Photo / Video Evidence
+              </label>
+              <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition p-3 text-center">
+                <i class="fa-solid fa-camera text-slate-400 text-xl mb-1"></i>
+                <span class="text-xs font-semibold text-slate-700">Tap to upload image or video</span>
+                <span class="text-[10px] text-slate-400">JPG, PNG, MP4 (Max 10MB)</span>
+                <input type="file" id="reportMediaInput" accept="image/*,video/*" onchange="handleMediaPreview(event)" class="hidden" />
+              </label>
+              <div id="reportMediaPreview" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 h-28 bg-slate-900">
+                <img id="reportPreviewImg" src="" alt="Preview" class="w-full h-full object-cover" />
+                <button type="button" onclick="clearMediaPreview()" class="absolute top-1.5 right-1.5 bg-black/70 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Your Name (Kept Private on Public Map)
+                </label>
+                <input type="text" id="reporterName" placeholder="e.g., Rajesh Verma (Optional / Anonymous)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Contact Phone (For Authority Follow-up Only)
+                </label>
+                <input type="tel" id="reporterPhone" placeholder="e.g., 98271-XXXXX" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+              </div>
+              <p class="text-[11px] text-slate-500 flex items-center gap-1">
+                <i class="fa-solid fa-lock text-emerald-600"></i> Personal identity & phone are never published on the public map.
+              </p>
+            </div>
+          </div>
+
+          <!-- LIVE SMART ROUTING PREVIEW CARD -->
+          <div id="smartRoutingBox" class="rounded-2xl bg-slate-900 text-slate-100 p-4 border border-slate-700">
+            <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
+              <span><i class="fa-solid fa-route mr-1.5"></i> Smart Routing Engine Preview</span>
+              <span id="routingPipelineBadge" class="px-2 py-0.5 rounded bg-red-600 text-white">EMERGENCY WORKFLOW</span>
+            </div>
+            <div id="routingDetailsText" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Category will be routed to Emergency Response Queue. Official Helpline: <strong class="text-white">112</strong>.
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <p class="text-xs text-slate-500">
+              Note: Submission creates an official TRINETRA tracking record. For immediate danger, call 112.
+            </p>
+            <button type="submit" id="submitReportBtn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span id="submitReportBtnText">Submit Emergency Report</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- SUBMISSION RECEIPT MODAL / CARD -->
+        <div id="submissionReceiptCard" class="hidden mt-6 bg-white rounded-3xl border-2 border-emerald-500 p-6 sm:p-8 shadow-xl space-y-5">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Report Registered in TRINETRA</span>
+              <h3 class="text-2xl font-black text-slate-900">Tracking ID: <span id="receiptId" class="font-mono text-sky-700">EMG-2026-109</span></h3>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm space-y-2" id="receiptSummary"></div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Transparency Notice:</strong> Your report is logged with status <em>"Report Submitted / Awaiting Review"</em>. TRINETRA does not claim automatic external emergency dispatch until verified by an authorized duty officer.
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button onclick="openTrackForReceipt()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm">
+              <i class="fa-solid fa-timeline mr-1.5"></i> Track Status Timeline
+            </button>
+            <button onclick="navigateTo('map')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm">
+              <i class="fa-solid fa-map-pin mr-1.5"></i> View on Public Map
+            </button>
+            <button onclick="resetReportForm()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+              Submit Another Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: ONE PUBLIC MAP FOR ALL REPORTED ISSUES
+    ========================================================= -->
+    <section id="view-map" class="view-section hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900" data-i18n="publicMapTitle">Unified Public Incident & Civic Map</h2>
+          <p class="text-xs sm:text-sm text-slate-600" data-i18n="publicMapSub">Real-time geospatial transparency across Raipur. Sensitive personal identities & vulnerable locations are masked for citizen privacy.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="startReport('emergency')" class="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700">
+            + Report Emergency
+          </button>
+          <button onclick="startReport('civic')" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">
+            + Report Civic Issue
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTER BAR -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Report Stream</label>
+          <select id="mapFilterType" onchange="renderPublicMapMarkers()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+            <option value="all">All Reports (Emergency + Civic)</option>
+            <option value="emergency">Emergencies Only (Red)</option>
+            <option value="civic">Civic Problems Only (Blue/Cyan)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category Group</label>
+          <select id="mapFilterCategory" onchange="renderPublicMapMarkers()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+            <option value="all">All Categories</option>
+            <option value="fire_accident">Fire & Road Accidents</option>
+            <option value="medical">Medical Emergencies</option>
+            <option value="disaster">Flooding & Disasters</option>
+            <option value="garbage">Garbage & Sanitation</option>
+            <option value="water">Water Pipeline & Drainage</option>
+            <option value="roads">Roads & Streetlights</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Status</label>
+          <select id="mapFilterStatus" onchange="renderPublicMapMarkers()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+            <option value="all">All Statuses</option>
+            <option value="active">Active / In Progress</option>
+            <option value="verification">Awaiting Public Verification</option>
+            <option value="resolved">Verified / Resolved</option>
+          </select>
+        </div>
+        <div class="lg:col-span-2">
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Search Area / ID / Keyword</label>
+          <input type="text" id="mapSearchInput" onkeyup="renderPublicMapMarkers()" placeholder="e.g., Telibandha, EMG-2026, Pothole, Fire..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+      </div>
+
+      <!-- MAP LEGEND -->
+      <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-4 text-xs font-semibold">
+        <span class="text-slate-400 uppercase text-[10px] font-bold">Map Legend:</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-red-600 inline-block"></span> Fire & Accidents</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block"></span> Medical Emergency</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-orange-600 inline-block"></span> Flooding & Disaster</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-amber-600 inline-block"></span> Garbage & Sanitation</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-sky-600 inline-block"></span> Water & Drainage</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-indigo-600 inline-block"></span> Roads & Streetlights</span>
+        <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-emerald-600 inline-block"></span> Verified & Completed</span>
+      </div>
+
+      <!-- LEAFLET MAP + SIDEBAR LIST -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm relative">
+          <div id="publicLeafletMap" class="w-full h-[460px] sm:h-[540px] z-10"></div>
+        </div>
+
+        <!-- Filtered Reports List -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm flex flex-col h-[460px] sm:h-[540px]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="font-extrabold text-sm text-slate-900">Visible Reports (<span id="mapResultCount">0</span>)</h3>
+            <span class="text-[11px] text-slate-500">Click to focus pin</span>
+          </div>
+          <div id="mapSideList" class="flex-1 overflow-y-auto space-y-2.5 pt-3 pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 4: PUBLIC TRACKING & CITIZEN VERIFICATION SYSTEM
+    ========================================================= -->
+    <section id="view-track" class="view-section hidden space-y-6">
+      <div class="max-w-5xl mx-auto space-y-6">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900" data-i18n="trackTitle">Track Report & Citizen Verification</h2>
+          <p class="text-sm text-slate-600 mt-1" data-i18n="trackSub">Enter your unique Incident or Complaint ID (e.g., <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-sky-700">CIV-2026-203</code> or <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-red-700">EMG-2026-102</code>) or select a report below.</p>
+
+          <!-- Search Bar -->
+          <div class="mt-4 flex flex-col sm:flex-row gap-3">
+            <input type="text" id="trackSearchInput" placeholder="Enter Tracking ID (e.g., CIV-2026-203)..." class="flex-1 rounded-2xl border border-slate-300 px-4 py-3 text-sm font-mono uppercase focus:ring-2 focus:ring-sky-500" />
+            <button onclick="searchReportById()" class="px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+              <i class="fa-solid fa-magnifying-glass mr-1.5"></i> Track Record
+            </button>
+          </div>
+
+          <!-- Quick Select Pills (Especially highlighting Awaiting Verification) -->
+          <div class="mt-4">
+            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Quick Select Records (Click to Inspect):</div>
+            <div id="trackQuickPills" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- SELECTED RECORD DETAIL & TIMELINE -->
+        <div id="trackedReportContainer" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left 2 Cols: Details, Photos & Citizen Verification Action Box -->
+          <div class="lg:col-span-2 space-y-6">
+            <div id="trackedDetailCard" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5"></div>
+
+            <!-- CITIZEN VERIFICATION BOX (Shown when status === 'Awaiting Public Verification') -->
+            <div id="citizenVerificationBox" class="hidden rounded-3xl bg-gradient-to-br from-amber-50 to-sky-50 border-2 border-amber-400 p-6 shadow-md space-y-4">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-xl shrink-0">
+                  <i class="fa-solid fa-user-check"></i>
+                </div>
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Action Required • Public Accountability</span>
+                  <h3 class="text-xl font-extrabold text-slate-900">Citizen Verification of Municipal Work</h3>
+                  <p class="text-xs sm:text-sm text-slate-700 mt-1">
+                    Municipal officers have uploaded a completion report. Please inspect the work at the location and verify whether the problem is genuinely resolved.
+                  </p>
+                </div>
+              </div>
+
+              <div class="space-y-3 bg-white p-4 rounded-2xl border border-slate-200">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Upload Citizen Verification Photo</label>
+                  <input type="file" id="citizenVerifyPhotoInput" accept="image/*" onchange="handleVerifyPhotoUpload(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100" />
+                  <img id="citizenVerifyPreview" src="" alt="" class="hidden mt-2 h-28 rounded-xl object-cover border border-slate-200" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Verification Remarks / Explanation</label>
+                  <textarea id="citizenVerifyNote" rows="2" placeholder="Confirm if the garbage is cleared / pothole fixed, OR explain what issue still remains..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <button onclick="submitCitizenVerification(true)" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-circle-check"></i> Confirm Solved & Close Complaint
+                  </button>
+                  <button onclick="submitCitizenVerification(false)" class="py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-rotate-left"></i> Not Solved – Reject & Reopen
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Col: Verified Audit Timeline -->
+          <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-extrabold text-base text-slate-900 mb-1">Verified System Timeline</h3>
+            <p class="text-xs text-slate-500 mb-5">Immutable status transitions recorded in TRINETRA</p>
+            <div id="trackedTimelineList" class="relative border-l-2 border-slate-200 ml-3 space-y-5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 5: AUTHORITY DASHBOARDS (EMERGENCY & MUNICIPAL)
+    ========================================================= -->
+    <section id="view-dashboards" class="view-section hidden space-y-6">
+      <!-- Role Switcher & Access Control Banner -->
+      <div class="bg-slate-900 text-white rounded-3xl p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider mb-1">
+            <i class="fa-solid fa-shield-halved"></i> Role-Based Authority Command Portals
+          </div>
+          <h2 class="text-2xl font-extrabold">Separated Emergency & Municipal Operations</h2>
+          <p class="text-xs text-slate-300 mt-1">Emergency incidents and routine civic complaints are strictly isolated into dedicated command consoles.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="tabEmergencyDash" onclick="switchAuthorityTab('emergency')" class="px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs sm:text-sm shadow flex items-center gap-2">
+            <i class="fa-solid fa-truck-medical"></i> Emergency Response Console
+          </button>
+          <button id="tabMunicipalDash" onclick="switchAuthorityTab('municipal')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700 flex items-center gap-2">
+            <i class="fa-solid fa-building-user"></i> Municipal Officer Console
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 5A: EMERGENCY RESPONSE DASHBOARD -->
+      <div id="emergencyDashboardPanel" class="space-y-6">
+        <!-- Emergency KPIs -->
+        <div id="emergencyKpiRow" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+        <!-- Emergency Queue Table / Cards -->
+        <div class="bg-white rounded-3xl border border-red-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-red-950">Active & Pending Emergency Incidents</h3>
+              <p class="text-xs text-slate-500">Duty officers can verify reports, assign response units, update response status, and log field notes.</p>
+            </div>
+            <select id="emgDashFilter" onchange="renderEmergencyDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">
+              <option value="all">All Emergency Reports</option>
+              <option value="Report Submitted">New / Report Submitted</option>
+              <option value="Awaiting Review">Awaiting Review</option>
+              <option value="Verified">Verified</option>
+              <option value="Action in Progress">Action in Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div id="emergencyDashList" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 5B: MUNICIPAL PROBLEM MANAGEMENT DASHBOARD -->
+      <div id="municipalDashboardPanel" class="hidden space-y-6">
+        <!-- Municipal Filters -->
+        <div class="bg-white rounded-3xl border border-sky-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-sky-950">Municipal Civic Complaint Management (RMC)</h3>
+              <p class="text-xs text-slate-500">Assign ward officers, log work-in-progress photos, upload final completion proof, and trigger Citizen Verification.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="munFilterWard" onchange="renderMunicipalDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                <option value="all">All Wards</option>
+                <option value="Ward 14 - Civil Lines">Ward 14 – Civil Lines</option>
+                <option value="Ward 22 - Shankar Nagar">Ward 22 – Shankar Nagar</option>
+                <option value="Ward 31 - Tatibandh">Ward 31 – Tatibandh</option>
+                <option value="Ward 40 - Telibandha">Ward 40 – Telibandha</option>
+                <option value="Ward 48 - Pandri">Ward 48 – Pandri</option>
+                <option value="Ward 55 - Gudhiyari">Ward 55 – Gudhiyari</option>
+              </select>
+              <select id="munFilterStatus" onchange="renderMunicipalDashboard()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                <option value="all">All Statuses</option>
+                <option value="Complaint Submitted">Complaint Submitted</option>
+                <option value="Officer Assigned">Officer Assigned</option>
+                <option value="Work in Progress">Work in Progress</option>
+                <option value="Awaiting Public Verification">Awaiting Public Verification</option>
+                <option value="Reopened">Reopened (Citizen Rejected)</option>
+                <option value="Verified and Closed">Verified and Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="municipalDashList" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 6: PUBLIC PERFORMANCE & TRANSPARENCY DASHBOARD
+    ========================================================= -->
+    <section id="view-stats" class="view-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900" data-i18n="perfTitle">Public Performance & Transparency</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Live aggregated metrics calculated directly from TRINETRA system records (Demo Dataset).</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300 self-start">
+          <i class="fa-solid fa-database"></i> Live Computed from Demo Records
+        </span>
+      </div>
+
+      <!-- SEPARATE METRICS: EMERGENCY vs CIVIC -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Emergency Statistics Card -->
+        <div class="bg-white rounded-3xl border-2 border-red-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-red-900"><i class="fa-solid fa-heart-pulse mr-2 text-red-600"></i>Emergency Response Metrics</h3>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Urgent Stream</span>
+          </div>
+          <div id="perfEmergencyCards" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Civic Statistics Card -->
+        <div class="bg-white rounded-3xl border-2 border-sky-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-sky-900"><i class="fa-solid fa-city mr-2 text-sky-600"></i>Municipal Civic Metrics</h3>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">Civic Stream</span>
+          </div>
+          <div id="perfCivicCards" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- DEPARTMENT-WISE & WARD-WISE PERFORMANCE BARS -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="font-extrabold text-base text-slate-900 mb-1">Department-Wise Civic Resolution Rate</h3>
+          <p class="text-xs text-slate-500 mb-4">Performance across Municipal Engineering, Sanitation, Water Supply & Electrical Wings</p>
+          <div id="deptPerformanceBars" class="space-y-4"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="font-extrabold text-base text-slate-900 mb-1">Ward-Wise Active & Verified Breakdown</h3>
+          <p class="text-xs text-slate-500 mb-4">Transparency scorecard across Raipur Municipal Wards</p>
+          <div id="wardPerformanceBars" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MEDICAL ASSISTANCE: DEMONSTRATION MODULES
+    ========================================================= -->
+    <section id="view-medical" class="view-section hidden space-y-6">
+      <div class="rounded-3xl bg-gradient-to-r from-slate-950 via-slate-800 to-sky-900 text-white p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div><p class="text-sky-300 text-xs font-extrabold uppercase tracking-[.18em]">TRINETRA • Medical Assistance</p><h1 class="text-3xl sm:text-4xl font-black mt-2">Help when every minute matters.</h1><p class="text-slate-300 mt-2 max-w-2xl">Find listed ambulance services, connect with consenting blood donors and check hospital contact and bed information.</p></div>
+          <a href="tel:112" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-600 hover:bg-red-700 px-6 py-4 font-black shadow-lg"><i class="fa-solid fa-phone-volume"></i> Call 112 – Emergency</a>
+        </div>
+        <div class="mt-5 text-xs text-slate-300 bg-white/10 border border-white/15 rounded-xl p-3">Prototype transparency: provider, donor and bed records below are demonstration data. Confirm availability directly. This demo does not dispatch or reserve services.</div>
+      </div>
+      <div class="flex flex-wrap gap-2" role="tablist">
+        <button class="med-tab bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold" data-medtab="helplines" onclick="switchMedicalTab('helplines')">Emergency helplines</button>
+        <button class="med-tab bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold" data-medtab="ambulance" onclick="switchMedicalTab('ambulance')">Ambulance finder</button>
+        <button class="med-tab bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold" data-medtab="blood" onclick="switchMedicalTab('blood')">Blood donors</button>
+        <button class="med-tab bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold" data-medtab="hospitals" onclick="switchMedicalTab('hospitals')">Hospitals & beds</button>
+        <button class="med-tab bg-white border border-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold" data-medtab="provider" onclick="switchMedicalTab('provider')">Provider portal</button>
+      </div>
+      <div id="med-helplines" class="med-panel space-y-4">
+        <div class="flex items-center justify-between"><div><h2 class="text-xl font-black text-slate-900">Indian emergency helplines</h2><p class="text-sm text-slate-500">Calling links open your device's phone app. Verify local coverage where applicable.</p></div><span class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-full font-bold">Directory • verify locally</span></div>
+        <div id="helplineGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+      <div id="med-ambulance" class="med-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3"><div><h2 class="text-xl font-black">Nearby ambulance services</h2><p class="text-sm text-slate-500">Listed demonstration providers; not a dispatch or reservation system.</p></div><button onclick="requestMedLocation()" class="rounded-xl bg-slate-900 text-white px-4 py-2.5 text-sm font-bold"><i class="fa-solid fa-location-crosshairs mr-1"></i>Use my location</button></div>
+        <div class="grid sm:grid-cols-3 gap-3"><input id="ambSearch" oninput="renderAmbulances()" placeholder="Search provider or locality" class="rounded-xl border border-slate-200 px-3 py-2.5"><select id="ambAvailability" onchange="renderAmbulances()" class="rounded-xl border border-slate-200 px-3 py-2.5"><option value="all">All listed</option><option value="Available">Available (demo)</option></select><select id="ambType" onchange="renderAmbulances()" class="rounded-xl border border-slate-200 px-3 py-2.5"><option value="all">All ambulance types</option><option>Basic Life Support</option><option>Advanced Life Support</option></select></div>
+        <div id="ambulanceList" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+      <div id="med-blood" class="med-panel hidden space-y-4">
+        <div><h2 class="text-xl font-black">Blood donor finder</h2><p class="text-sm text-slate-500">Only consenting demo profiles are shown. Contact and eligibility must be confirmed independently.</p></div>
+        <div class="grid sm:grid-cols-3 gap-3"><select id="bloodGroup" onchange="renderDonors()" class="rounded-xl border border-slate-200 px-3 py-2.5"><option value="all">All blood groups</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select><input id="donorCity" oninput="renderDonors()" placeholder="City or locality" class="rounded-xl border border-slate-200 px-3 py-2.5"><button onclick="document.getElementById('donorRegister').classList.toggle('hidden')" class="rounded-xl bg-sky-700 text-white px-4 py-2.5 font-bold">＋ Register as donor</button></div>
+        <div id="donorRegister" class="hidden bg-white border border-slate-200 rounded-2xl p-4 grid sm:grid-cols-2 gap-3"><input id="donorName" placeholder="Display name" class="rounded-xl border px-3 py-2"><select id="donorNewGroup" class="rounded-xl border px-3 py-2"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select><input id="donorLocality" placeholder="City / locality (no exact address)" class="rounded-xl border px-3 py-2"><input id="donorContact" placeholder="Contact number (demo only)" class="rounded-xl border px-3 py-2"><label class="sm:col-span-2 text-sm"><input id="donorConsent" type="checkbox"> I consent to display this demo profile and contact option.</label><button onclick="registerDonor()" class="rounded-xl bg-slate-900 text-white px-4 py-2.5 font-bold sm:col-span-2">Save donor profile</button></div>
+        <div id="donorList" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+      <div id="med-hospitals" class="med-panel hidden space-y-4">
+        <div><h2 class="text-xl font-black">Hospitals & bed availability</h2><p class="text-sm text-slate-500">Demonstration listings only. Bed counts are not live; call the hospital before travelling.</p></div>
+        <div class="grid sm:grid-cols-2 gap-3"><input id="hospitalSearch" oninput="renderHospitals()" placeholder="Search hospital, city or locality" class="rounded-xl border border-slate-200 px-3 py-2.5"><select id="bedFilter" onchange="renderHospitals()" class="rounded-xl border border-slate-200 px-3 py-2.5"><option value="all">All bed types</option><option>General</option><option>ICU</option><option>Oxygen</option><option>Ventilator</option></select></div>
+        <div id="hospitalList" class="grid md:grid-cols-2 gap-3"></div>
+      </div>
+      <div id="med-provider" class="med-panel hidden space-y-4">
+        <div><h2 class="text-xl font-black">Service provider portal</h2><p class="text-sm text-slate-500">Local prototype update form. Production access must be protected by Cognito roles and verified provider accounts.</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 grid sm:grid-cols-2 gap-3"><label class="text-sm font-bold">Provider type<select id="providerType" class="block w-full mt-1 rounded-xl border border-slate-200 px-3 py-2.5"><option>Hospital</option><option>Ambulance</option></select></label><label class="text-sm font-bold">Provider name<input id="providerName" class="block w-full mt-1 rounded-xl border border-slate-200 px-3 py-2.5" placeholder="Registered provider name"></label><label class="text-sm font-bold">Contact number<input id="providerPhone" class="block w-full mt-1 rounded-xl border border-slate-200 px-3 py-2.5" placeholder="Phone"></label><label class="text-sm font-bold">City / locality<input id="providerArea" class="block w-full mt-1 rounded-xl border border-slate-200 px-3 py-2.5" placeholder="Location"></label><label class="text-sm font-bold">Availability / update<input id="providerUpdate" class="block w-full mt-1 rounded-xl border border-slate-200 px-3 py-2.5" placeholder="e.g. 2 ICU beds (demo)"></label><button onclick="saveProviderUpdate()" class="sm:col-span-2 rounded-xl bg-slate-900 text-white px-4 py-3 font-bold">Save local demo update</button><p id="providerMessage" class="sm:col-span-2 text-xs text-slate-500">Updates are stored in this browser only; no AWS provider account is connected.</p></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <div class="text-white font-extrabold text-sm">TRINETRA – Unified Public Help & Response System</div>
+        <p class="mt-1">ONE PLATFORM. EVERY PROBLEM. FASTER ACTION. • Emergency, Civic & Medical Assistance.</p>
+      </div>
+      <div class="text-center sm:text-right">
+        <p class="text-amber-300 font-semibold">Emergency Disclaimer: Always dial 112 directly in immediate life-threatening emergencies.</p>
+        <p class="mt-1">Built for Citizen Safety, Municipal Accountability & Public Verification.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       ONE-TAP EMERGENCY SOS MODAL
+  ========================================================= -->
+  <div id="sosModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border-2 border-red-500 animate-fadeIn">
+      <div class="bg-red-600 text-white p-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-triangle-exclamation text-2xl animate-bounce"></i>
+          <div>
+            <h3 class="text-xl font-black tracking-tight">EMERGENCY SOS HELP</h3>
+            <p class="text-xs text-red-100">Immediate Assistance & Direct Helplines</p>
+          </div>
+        </div>
+        <button onclick="closeSosModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-900 leading-relaxed">
+          <strong>Important Safety Notice:</strong> TRINETRA coordinates reports, but in immediate danger you must call official emergency responders directly using the buttons below.
+        </div>
+
+        <!-- Primary 112 Call Button -->
+        <a href="tel:112" class="w-full py-4 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-lg shadow-lg flex items-center justify-center gap-3 transition">
+          <i class="fa-solid fa-phone-volume text-xl"></i>
+          <span>CALL 112 (NATIONAL EMERGENCY)</span>
+        </a>
+
+        <!-- Secondary Direct Helplines -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <a href="tel:101" class="p-3 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-900">
+            <div class="font-black text-lg">101</div>
+            <div class="text-[11px] font-bold">Fire Brigade</div>
+          </a>
+          <a href="tel:108" class="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900">
+            <div class="font-black text-lg">108</div>
+            <div class="text-[11px] font-bold">Ambulance</div>
+          </a>
+          <a href="tel:100" class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900">
+            <div class="font-black text-lg">100</div>
+            <div class="text-[11px] font-bold">Police</div>
+          </a>
+        </div>
+
+        <!-- Or File Digital Emergency Report with GPS -->
+        <div class="pt-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span class="text-xs text-slate-600 font-medium">Need to send photo, voice & GPS pin?</span>
+          <button onclick="closeSosModal(); startReport('emergency')" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            Open Emergency Report Form <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MUNICIPAL OFFICER UPDATE MODAL (WIP & COMPLETION PHOTOS)
+  ========================================================= -->
+  <div id="municipalActionModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-sky-300">
+      <div class="bg-sky-700 text-white p-5 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Municipal Officer Action</span>
+          <h3 id="munModalTitle" class="text-lg font-extrabold mt-1">Update Complaint Progress</h3>
+        </div>
+        <button onclick="closeMunModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveMunicipalUpdate(event)" class="p-6 space-y-4">
+        <input type="hidden" id="munModalReportId" />
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Assign Field Officer</label>
+          <input type="text" id="munOfficerName" required placeholder="e.g., Er. Prakash Tiwari (Junior Engineer)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Update Workflow Status</label>
+          <select id="munNewStatus" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold bg-white">
+            <option value="Officer Assigned">Officer Assigned</option>
+            <option value="Work in Progress">Work in Progress (Upload WIP Photo)</option>
+            <option value="Awaiting Public Verification">Work Completed → Send for Citizen Verification</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Officer Action / Completion Note</label>
+          <textarea id="munActionNote" rows="2" required placeholder="Describe field action taken, materials used, or completion details..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Upload Work-in-Progress / Completion Photograph</label>
+          <input type="file" id="munPhotoInput" accept="image/*" onchange="handleMunPhotoUpload(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700" />
+          <img id="munPhotoPreview" src="" alt="" class="hidden mt-2 h-28 rounded-xl object-cover border border-slate-200" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMunModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+            Save & Update Record
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT APPLICATION LOGIC
+  ========================================================= -->
+  <script>
+    /*****************************************************************
+     * 1. BILINGUAL DICTIONARY (ENGLISH & HINDI)
+     *****************************************************************/
+    const I18N = {
+      en: {
+        safetyNoticeTag: "PUBLIC SAFETY NOTICE",
+        safetyDisclaimer: "TRINETRA is a citizen reporting & coordination platform, NOT a replacement for official emergency services. In immediate life-threatening danger, dial 112 directly.",
+        demoBadge: "Demo Data / Simulated Live Records",
+        resetBtn: "Reset Demo",
+        brandSubtitle: "Unified Public Help & Response System",
+        navHome: "Home",
+        navReport: "Report Issue",
+        navMap: "Public Map",
+        navTrack: "Track & Verify",
+        navAuthority: "Authority Portals",
+        navStats: "Performance",
+        heroBadge: "RAIPUR CIVIC & EMERGENCY COORDINATION HUB",
+        heroTitleAccent: "Unified Public Help & Response",
+        heroTagline: "ONE PLATFORM. EVERY PROBLEM. FASTER ACTION.",
+        heroDesc: "Connect directly with emergency response teams and municipal authorities through one transparent interface. Report life-threatening emergencies or everyday civic issues, track real-time resolution, and verify completed municipal work.",
+        btnSos: "SOS – GET EMERGENCY HELP",
+        btnReportEmergency: "REPORT AN EMERGENCY",
+        btnReportLocal: "REPORT A LOCAL PROBLEM",
+        btnViewMap: "VIEW PUBLIC REPORTS",
+        btnTrackReport: "TRACK MY REPORT",
+        secATag: "SECTION A • URGENT RESPONSE",
+        secATitle: "EMERGENCY HELP",
+        secASub: "For life-threatening & urgent disaster situations",
+        secADesc: "Separate high-priority workflow ensuring urgent emergencies are never mixed with routine municipal requests. Supports one-tap 112 calling, voice-to-text, GPS coordinates, and nearby emergency facilities.",
+        catFire: "Fire Accident",
+        catRoadAcc: "Road Accident",
+        catMedical: "Medical Emergency",
+        catFlood: "Flooding / Disaster",
+        catGas: "Gas Leakage",
+        catElectric: "Electrical Hazard",
+        call112Now: "Call 112 Helpline Now",
+        fileEmergencyBtn: "Submit Emergency Report",
+        secBTag: "SECTION B • CIVIC ACCOUNTABILITY",
+        secBTitle: "LOCAL CIVIC HELP",
+        secBSub: "For everyday municipal & neighborhood problems",
+        secBDesc: "Automatic ward & municipal department routing with transparent progress tracking, completion photo proof, and mandatory Citizen Verification before closing any civic complaint.",
+        catGarbage: "Garbage & Waste",
+        catWaterPipe: "Water Pipeline",
+        catDrainage: "Blocked Drainage",
+        catRoads: "Potholes & Roads",
+        catLights: "Streetlights",
+        catManhole: "Open Manhole",
+        fileCivicBtn: "Register Civic Complaint",
+        verifyWorkBtn: "Verify Completed Work",
+        recentActivityTitle: "Recent Public Reports & Live Status",
+        recentActivitySub: "Click any report to view full timeline, photos, or verify resolution",
+        viewAllMap: "Open Public Map",
+        nearbyFacilitiesTitle: "Emergency Helplines & Facilities",
+        nearbyFacilitiesSub: "Tap any number to launch your phone dialer immediately.",
+        smartReportTitle: "Smart Unified Reporting Portal",
+        smartReportSub: "Select a reporting mode below. TRINETRA routes emergencies and municipal complaints through separate priority pipelines.",
+        opt1Title: "1. Emergency Report",
+        opt1Desc: "Urgent life-safety & disaster alerts",
+        opt2Title: "2. Local Problem Report",
+        opt2Desc: "Everyday civic & municipal issues",
+        opt3Title: "3. Call for Help",
+        opt3Desc: "Direct official emergency helplines",
+        lblCategory: "Problem / Incident Category",
+        lblDescription: "Incident / Problem Description",
+        voiceSpeakBtn: "Speak (Voice-to-Text)",
+        btnUseGps: "Share My GPS Location",
+        publicMapTitle: "Unified Public Incident & Civic Map",
+        publicMapSub: "Real-time geospatial transparency across Raipur. Sensitive personal identities & vulnerable locations are masked for citizen privacy.",
+        trackTitle: "Track Report & Citizen Verification",
+        trackSub: "Enter your unique Incident or Complaint ID or select a report below to inspect timeline and verify completed work.",
+        perfTitle: "Public Performance & Transparency"
+      },
+      hi: {
+        safetyNoticeTag: "जन सुरक्षा सूचना",
+        safetyDisclaimer: "TRINETRA एक नागरिक रिपोर्टिंग और समन्वय मंच है, आधिकारिक आपातकालीन सेवाओं का विकल्प नहीं। तत्काल खतरे में सीधे 112 डायल करें।",
+        demoBadge: "डेमो डेटा / सिमुलेटेड रिकॉर्ड",
+        resetBtn: "डेमो रीसेट",
+        brandSubtitle: "एकीकृत जन सहायता एवं त्वरित प्रतिक्रिया प्रणाली",
+        navHome: "होम",
+        navReport: "रिपोर्ट दर्ज करें",
+        navMap: "सार्वजनिक मानचित्र",
+        navTrack: "ट्रैक एवं सत्यापन",
+        navAuthority: "अधिकारी डैशबोर्ड",
+        navStats: "प्रदर्शन रिपोर्ट",
+        heroBadge: "रायपुर नागरिक एवं आपातकालीन समन्वय केंद्र",
+        heroTitleAccent: "एकीकृत जन सहायता एवं प्रतिक्रिया",
+        heroTagline: "एक मंच। हर समस्या। त्वरित कार्रवाई।",
+        heroDesc: "एक पारदर्शी मंच के माध्यम से आपातकालीन सेवाओं और नगर निगम अधिकारियों से सीधे जुड़ें। आपात स्थिति या स्थानीय नागरिक समस्याओं की रिपोर्ट करें, प्रगति ट्रैक करें और पूर्ण कार्य का सत्यापन करें।",
+        btnSos: "SOS – आपातकालीन सहायता",
+        btnReportEmergency: "आपातकाल की रिपोर्ट करें",
+        btnReportLocal: "स्थानीय समस्या दर्ज करें",
+        btnViewMap: "सार्वजनिक रिपोर्ट देखें",
+        btnTrackReport: "मेरी रिपोर्ट ट्रैक करें",
+        secATag: "खंड अ • त्वरित आपातकालीन प्रतिक्रिया",
+        secATitle: "आपातकालीन सहायता (EMERGENCY)",
+        secASub: "जीवन-रक्षक एवं गंभीर आपदा स्थितियों के लिए",
+        secADesc: "उच्च-प्राथमिकता प्रणाली ताकि आपातकालीन रिपोर्ट कभी भी सामान्य नगर निगम शिकायतों के साथ न मिलें। 112 कॉलिंग, वॉयस-टू-टेक्स्ट और GPS लोकेशन सुविधा उपलब्ध।",
+        catFire: "आग दुर्घटना",
+        catRoadAcc: "सड़क दुर्घटना",
+        catMedical: "चिकित्सा आपातकाल",
+        catFlood: "बाढ़ और जलभराव",
+        catGas: "गैस रिसाव",
+        catElectric: "बिजली का खतरा",
+        call112Now: "अभी 112 पर कॉल करें",
+        fileEmergencyBtn: "आपातकालीन रिपोर्ट भेजें",
+        secBTag: "खंड ब • नागरिक जवाबदेही",
+        secBTitle: "स्थानीय नागरिक सहायता (LOCAL HELP)",
+        secBSub: "दैनिक नगर निगम और मोहल्ले की समस्याओं के लिए",
+        secBDesc: "स्वचालित वार्ड और विभाग आवंटन, कार्य की प्रगति ट्रैकिंग, पूर्ण कार्य की फोटो और बंद करने से पहले अनिवार्य नागरिक सत्यापन।",
+        catGarbage: "कचरा और गंदगी",
+        catWaterPipe: "पानी की पाइपलाइन",
+        catDrainage: "जाम नाली एवं सीवेज",
+        catRoads: "गड्ढे और क्षतिग्रस्त सड़कें",
+        catLights: "खराब स्ट्रीटलाइट",
+        catManhole: "खुला मैनहोल",
+        fileCivicBtn: "नागरिक शिकायत दर्ज करें",
+        verifyWorkBtn: "पूर्ण कार्य का सत्यापन करें",
+        recentActivityTitle: "हालिया सार्वजनिक रिपोर्ट और लाइव स्थिति",
+        recentActivitySub: "टाइमलाइन, फोटो देखने या कार्य सत्यापित करने के लिए किसी भी रिपोर्ट पर क्लिक करें",
+        viewAllMap: "मानचित्र खोलें",
+        nearbyFacilitiesTitle: "आपातकालीन हेल्पलाइन और केंद्र",
+        nearbyFacilitiesSub: "तुरंत कॉल करने के लिए किसी भी नंबर पर टैप करें।",
+        smartReportTitle: "स्मार्ट एकीकृत रिपोर्टिंग पोर्टल",
+        smartReportSub: "नीचे रिपोर्टिंग का प्रकार चुनें। TRINETRA आपातकालीन और नगर निगम शिकायतों को अलग-अलग प्राथमिकता से भेजता है।",
+        opt1Title: "1. आपातकालीन रिपोर्ट",
+        opt1Desc: "तत्काल जीवन सुरक्षा एवं आपदा सूचना",
+        opt2Title: "2. स्थानीय समस्या रिपोर्ट",
+        opt2Desc: "दैनिक नागरिक एवं नगर निगम समस्याएं",
+        opt3Title: "3. सहायता हेतु कॉल करें",
+        opt3Desc: "आधिकारिक आपातकालीन हेल्पलाइन नंबर",
+        lblCategory: "समस्या / घटना की श्रेणी",
+        lblDescription: "घटना / समस्या का विवरण",
+        voiceSpeakBtn: "बोलकर लिखें (Voice-to-Text)",
+        btnUseGps: "मेरी GPS लोकेशन साझा करें",
+        publicMapTitle: "एकीकृत सार्वजनिक घटना एवं नागरिक मानचित्र",
+        publicMapSub: "रायपुर में लाइव पारदर्शिता। नागरिकों की गोपनीयता हेतु संवेदनशील व्यक्तिगत पहचान छिपाई गई है।",
+        trackTitle: "रिपोर्ट ट्रैकिंग और नागरिक सत्यापन",
+        trackSub: "अपनी रिपोर्ट आईडी दर्ज करें या नीचे सूची से चुनकर प्रगति देखें और पूर्ण कार्य का सत्यापन करें।",
+        perfTitle: "सार्वजनिक प्रदर्शन एवं पारदर्शिता"
+      }
+    };
+
+    let currentLang = 'en';
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.getElementById('langEnBtn').className = lang === 'en'
+        ? 'px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('langHiBtn').className = lang === 'hi'
+        ? 'px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang] && I18N[lang][key]) {
+          el.innerHTML = I18N[lang][key];
+        }
+      });
+      showToast(lang === 'hi' ? 'भाषा हिंदी में बदल दी गई है' : 'Language switched to English', 'info');
+    }
+
+    /*****************************************************************
+     * 2. REALISTIC SVG THUMBNAIL GENERATOR (NO EXTERNAL BROKEN URLS)
+     *****************************************************************/
+    function makeIllustration(bg1, bg2, iconText, labelText) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bg1}"/>
+            <stop offset="100%" stop-color="${bg2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="340" fill="url(#g)"/>
+        <circle cx="520" cy="60" r="90" fill="rgba(255,255,255,0.08)"/>
+        <circle cx="80" cy="290" r="110" fill="rgba(255,255,255,0.06)"/>
+        <text x="300" y="155" font-size="64" text-anchor="middle" fill="#ffffff" font-family="sans-serif">${iconText}</text>
+        <text x="300" y="215" font-size="22" font-weight="bold" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif">${labelText}</text>
+        <text x="300" y="245" font-size="13" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="Inter, sans-serif">TRINETRA Verified Field Record • Raipur</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    /*****************************************************************
+     * 3. CATEGORIES & SMART ROUTING METADATA
+     *****************************************************************/
+    const EMERGENCY_CATEGORIES = [
+      { name: "Fire Accident", group: "fire_accident", helpline: "101 / 112", team: "Byron Bazar Fire & Rescue Squad" },
+      { name: "Road Accident", group: "fire_accident", helpline: "112 / 108", team: "Traffic Highway Patrol & 108 Trauma Unit" },
+      { name: "Medical Emergency", group: "medical", helpline: "108 / 112", team: "108 Emergency Medical Response" },
+      { name: "Flooding & Waterlogging", group: "disaster", helpline: "1070 / 112", team: "SDRF & Municipal Flood Control Cell" },
+      { name: "Landslide", group: "disaster", helpline: "1070 / 112", team: "District Disaster Management Authority" },
+      { name: "Building Collapse", group: "disaster", helpline: "101 / 112", team: "SDRF Heavy Rescue & Fire Brigade" },
+      { name: "Gas Leakage", group: "fire_accident", helpline: "101 / 1906", team: "Hazmat & Fire Safety Response Unit" },
+      { name: "Electrical Hazard", group: "fire_accident", helpline: "1912 / 112", team: "CSPDCL Emergency Line Crew" },
+      { name: "Missing Person", group: "medical", helpline: "100 / 112", team: "Local Police Station & Missing Cell" },
+      { name: "Other Life-Threatening Situation", group: "fire_accident", helpline: "112", team: "Central Emergency Coordination Desk" }
+    ];
+
+    const CIVIC_CATEGORIES = [
+      { name: "Garbage Accumulation", group: "garbage", dept: "Solid Waste & Sanitation Dept" },
+      { name: "Damaged Water Pipeline", group: "water", dept: "Water Supply & PHE Wing" },
+      { name: "Water Leakage", group: "water", dept: "Water Supply & PHE Wing" },
+      { name: "Blocked Drainage & Sewage Overflow", group: "water", dept: "Stormwater & Sewerage Cell" },
+      { name: "Potholes & Damaged Roads", group: "roads", dept: "Public Works & Road Maintenance" },
+      { name: "Broken Streetlights", group: "roads", dept: "Municipal Electrical & Lighting Wing" },
+      { name: "Water Supply Issues", group: "water", dept: "Water Supply & PHE Wing" },
+      { name: "Damaged Footpath & Open Manhole", group: "roads", dept: "Civil Engineering & Safety Cell" },
+      { name: "Public Toilet Maintenance", group: "garbage", dept: "Swachh Bharat & Sanitation Dept" },
+      { name: "Illegal Garbage Dumping", group: "garbage", dept: "Sanitation Enforcement Squad" },
+      { name: "Other Local Civic Problem", group: "roads", dept: "Zonal Commissioner General Cell" }
+    ];
+
+    /*****************************************************************
+     * 4. INITIAL DEMONSTRATION DATASET (PERSISTED IN LOCALSTORAGE)
+     *****************************************************************/
+    const INITIAL_REPORTS = [
+      {
+        id: "EMG-2026-101",
+        stream: "emergency",
+        category: "Fire Accident",
+        categoryGroup: "fire_accident",
+        severity: "Critical - Life Threatening",
+        description: "Short-circuit spark triggered warehouse smoke near Pandri Cloth Market Gate 2. Two fire tenders requested.",
+        address: "Near Gate 2, Pandri Wholesale Market, Raipur",
+        ward: "Ward 48 - Pandri",
+        lat: 21.2588,
+        lng: 81.6482,
+        status: "Action in Progress",
+        assignedTeam: "Byron Bazar Fire Tender Unit #2",
+        helpline: "101 / 112",
+        privacyMasked: false,
+        beforePhoto: makeIllustration("#991b1b", "#dc2626", "🔥", "Pandri Warehouse Fire Alert"),
+        wipPhoto: null,
+        afterPhoto: null,
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-27 21:15",
+        timeline: [
+          { status: "Report Submitted", time: "21:15", note: "Logged via TRINETRA Emergency Portal with GPS pin." },
+          { status: "Verified", time: "21:17", note: "Confirmed by Duty Officer R.K. Sharma via CCTV & caller check." },
+          { status: "Response Assigned", time: "21:19", note: "Assigned to Byron Bazar Fire Tender Unit #2." },
+          { status: "Action in Progress", time: "21:26", note: "Fire crew on site; cooling operations underway." }
+        ]
+      },
+      {
+        id: "EMG-2026-102",
+        stream: "emergency",
+        category: "Road Accident",
+        categoryGroup: "fire_accident",
+        severity: "High - Urgent Rescue Needed",
+        description: "Two-wheeler collision near Tatibandh Chowk flyover ramp. One injured commuter awaiting ambulance transfer.",
+        address: "Tatibandh Flyover Ramp, GE Road, Raipur",
+        ward: "Ward 31 - Tatibandh",
+        lat: 21.2635,
+        lng: 81.5721,
+        status: "Verified",
+        assignedTeam: "108 Ambulance #RA-04 & Traffic Patrol",
+        helpline: "112 / 108",
+        privacyMasked: false,
+        beforePhoto: makeIllustration("#b91c1c", "#ea580c", "🚑", "Tatibandh Junction Collision"),
+        wipPhoto: null,
+        afterPhoto: null,
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-27 22:05",
+        timeline: [
+          { status: "Report Submitted", time: "22:05", note: "Voice-to-text emergency report submitted by bystander." },
+          { status: "Awaiting Review", time: "22:06", note: "Flagged high priority on Emergency Command Console." },
+          { status: "Verified", time: "22:08", note: "Verified by Traffic Control Desk; 108 ambulance alerted." }
+        ]
+      },
+      {
+        id: "EMG-2026-103",
+        stream: "emergency",
+        category: "Medical Emergency",
+        categoryGroup: "medical",
+        severity: "Critical - Life Threatening",
+        description: "Elderly citizen experiencing acute chest pain near Telibandha Marine Drive walkway.",
+        address: "Marine Drive Promenade (Sector B), Raipur",
+        ward: "Ward 40 - Telibandha",
+        lat: 21.2415,
+        lng: 81.6625,
+        status: "Resolved",
+        assignedTeam: "108 Cardiac Ambulance & Dr. Ambedkar Trauma Desk",
+        helpline: "108 / 112",
+        privacyMasked: true,
+        beforePhoto: makeIllustration("#be123c", "#e11d48", "🏥", "Medical Emergency (Identity Protected)"),
+        wipPhoto: null,
+        afterPhoto: null,
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-27 18:40",
+        timeline: [
+          { status: "Report Submitted", time: "18:40", note: "Emergency medical alert submitted." },
+          { status: "Verified", time: "18:41", note: "Verified; personal identity masked for patient privacy." },
+          { status: "Action in Progress", time: "18:49", note: "Patient stabilized by paramedic team." },
+          { status: "Resolved", time: "19:15", note: "Safely admitted to emergency care unit." }
+        ]
+      },
+      {
+        id: "EMG-2026-104",
+        stream: "emergency",
+        category: "Flooding & Waterlogging",
+        categoryGroup: "disaster",
+        severity: "Moderate - Hazardous Situation",
+        description: "Heavy waterlogging under Gudhiyari railway underbridge blocking low-floor vehicles.",
+        address: "Gudhiyari Underbridge Road, Raipur",
+        ward: "Ward 55 - Gudhiyari",
+        lat: 21.2692,
+        lng: 81.6185,
+        status: "Awaiting Review",
+        assignedTeam: "Pending Assignment",
+        helpline: "1070 / 112",
+        privacyMasked: false,
+        beforePhoto: makeIllustration("#c2410c", "#d97706", "🌊", "Underbridge Waterlogging Hazard"),
+        wipPhoto: null,
+        afterPhoto: null,
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-27 22:50",
+        timeline: [
+          { status: "Report Submitted", time: "22:50", note: "Submitted by citizen with GPS coordinates." },
+          { status: "Awaiting Review", time: "22:50", note: "Queued for Duty Officer verification." }
+        ]
+      },
+      {
+        id: "CIV-2026-201",
+        stream: "civic",
+        category: "Damaged Water Pipeline",
+        categoryGroup: "water",
+        department: "Water Supply & PHE Wing",
+        ward: "Ward 22 - Shankar Nagar",
+        description: "Main 6-inch drinking water distribution pipe leaking continuously near Sector 2 turning, causing water loss.",
+        address: "Main Road, Sector 2, Shankar Nagar, Raipur",
+        lat: 21.2530,
+        lng: 81.6650,
+        status: "Awaiting Public Verification",
+        assignedOfficer: "Er. Sandeep Deshmukh (AE Water Works)",
+        beforePhoto: makeIllustration("#0369a1", "#0284c7", "🚰", "Before: Burst Water Pipeline"),
+        wipPhoto: makeIllustration("#075985", "#0369a1", "🔧", "WIP: Trench & Joint Welding"),
+        afterPhoto: makeIllustration("#047857", "#10b981", "✅", "After: Sealed Pipeline & Restored Road"),
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-25 10:20",
+        timeline: [
+          { status: "Complaint Submitted", time: "Nov 25, 10:20", note: "Citizen uploaded photo of pipeline leakage." },
+          { status: "Department Assigned", time: "Nov 25, 10:22", note: "Routed to Water Supply & PHE Wing (Ward 22)." },
+          { status: "Officer Assigned", time: "Nov 25, 11:45", note: "Assigned to Er. Sandeep Deshmukh." },
+          { status: "Work in Progress", time: "Nov 26, 09:30", note: "Damaged coupling replaced and pressure tested." },
+          { status: "Completion Report Uploaded", time: "Nov 27, 16:10", note: "Completion photograph uploaded by municipal team." },
+          { status: "Awaiting Public Verification", time: "Nov 27, 16:10", note: "Awaiting citizen confirmation to close complaint." }
+        ]
+      },
+      {
+        id: "CIV-2026-202",
+        stream: "civic",
+        category: "Garbage Accumulation",
+        categoryGroup: "garbage",
+        department: "Solid Waste & Sanitation Dept",
+        ward: "Ward 40 - Telibandha",
+        description: "Overflowing secondary garbage bin beside vegetable market lane causing foul odor and stray cattle gathering.",
+        address: "Lane 4, Near Telibandha Talab Market, Raipur",
+        lat: 21.2398,
+        lng: 81.6562,
+        status: "Awaiting Public Verification",
+        assignedOfficer: "Shri Manoj Sahu (Sanitation Inspector)",
+        beforePhoto: makeIllustration("#92400e", "#d97706", "🗑️", "Before: Uncollected Garbage Pile"),
+        wipPhoto: null,
+        afterPhoto: makeIllustration("#065f46", "#059669", "✨", "After: Cleared & Bleaching Powder Applied"),
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-26 08:15",
+        timeline: [
+          { status: "Complaint Submitted", time: "Nov 26, 08:15", note: "Reported via Local Help Portal." },
+          { status: "Officer Assigned", time: "Nov 26, 09:00", note: "Assigned to Sanitation Inspector Manoj Sahu." },
+          { status: "Completion Report Uploaded", time: "Nov 27, 14:20", note: "JCB & tipper clearance completed; photo attached." },
+          { status: "Awaiting Public Verification", time: "Nov 27, 14:20", note: "Ready for citizen verification." }
+        ]
+      },
+      {
+        id: "CIV-2026-203",
+        stream: "civic",
+        category: "Potholes & Damaged Roads",
+        categoryGroup: "roads",
+        department: "Public Works & Road Maintenance",
+        ward: "Ward 14 - Civil Lines",
+        description: "Deep crater pothole near Raj Bhavan square approach road posing risk to two-wheelers at night.",
+        address: "Civil Lines Square North Approach, Raipur",
+        lat: 21.2442,
+        lng: 81.6412,
+        status: "Work in Progress",
+        assignedOfficer: "Er. Neha Verma (Zonal Engineer)",
+        beforePhoto: makeIllustration("#3730a3", "#4f46e5", "🛣️", "Before: Deep Road Pothole"),
+        wipPhoto: makeIllustration("#1d4ed8", "#3b82f6", "🚧", "WIP: Barricading & Bitumen Filling"),
+        afterPhoto: null,
+        citizenVerifyPhoto: null,
+        createdAt: "2026-11-26 17:30",
+        timeline: [
+          { status: "Complaint Submitted", time: "Nov 26, 17:30", note: "Reported by daily commuter." },
+          { status: "Department Assigned", time: "Nov 26, 17:32", note: "Assigned to Public Works & Road Maintenance." },
+          { status: "Officer Assigned", time: "Nov 27, 10:00", note: "Assigned to Er. Neha Verma." },
+          { status: "Work in Progress", time: "Nov 27, 15:45", note: "Patching crew deployed; cold-mix compaction underway." }
+        ]
+      },
+      {
+        id: "CIV-2026-204",
+        stream: "civic",
+        category: "Broken Streetlights",
+        categoryGroup: "roads",
+        department: "Municipal Electrical & Lighting Wing",
+        ward: "Ward 62 - Devendra Nagar",
+        description: "4 consecutive LED streetlights non-functional along Sector 4 park stretch.",
+        address: "Sector 4 Park Road, Devendra Nagar, Raipur",
+        lat: 21.2565,
+        lng: 81.6405,
+        status: "Verified and Closed",
+        assignedOfficer: "Shri Dinesh Patel (Electrical Supervisor)",
+        beforePhoto: makeIllustration("#1e293b", "#475569", "💡", "Before: Dark Streetlight Stretch"),
+        wipPhoto: null,
+        afterPhoto: makeIllustration("#065f46", "#10b981", "🔦", "After: All 4 LED Fixtures Restored"),
+        citizenVerifyPhoto: makeIllustration("#047857", "#34d399", "👍", "Citizen Verified: Lights Working Properly"),
+        citizenVerifyNote: "Checked at 8:30 PM today. All 4 lights are glowing brightly. Thank you!",
+        createdAt: "2026-11-23 19:10",
+        timeline: [
+          { status: "Complaint Submitted", time: "Nov 23, 19:10", note: "Submitted with location pin." },
+          { status: "Officer Assigned", time: "Nov 24, 10:15", note: "Assigned to Electrical Supervisor Dinesh Patel." },
+          { status: "Completion Report Uploaded", time: "Nov 24, 17:40", note: "Feeder cable & drivers replaced." },
+          { status: "Awaiting Public Verification", time: "Nov 24, 17:40", note: "Sent to citizen for verification." },
+          { status: "Verified and Closed", time: "Nov 24, 21:05", note: "Citizen confirmed resolution with night photo." }
+        ]
+      }
+    ];
+
+    let reports = [];
+    let currentReportMode = 'emergency';
+    let uploadedReportMediaDataUrl = null;
+    let uploadedVerifyPhotoDataUrl = null;
+    let uploadedMunPhotoDataUrl = null;
+    let activeTrackedReportId = "CIV-2026-201";
+    let lastSubmittedId = null;
+
+    // Leaflet Map globals
+    let leafletMap = null;
+    let mapMarkersLayer = null;
+    let markerRefs = {};
+
+    /*****************************************************************
+     * 5. STORAGE INITIALIZATION & HELPERS
+     *****************************************************************/
+    function loadReports() {
+      try {
+        const saved = localStorage.getItem('trinetra_reports_v1');
+        if (saved) {
+          reports = JSON.parse(saved);
+        } else {
+          reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+          saveReports();
+        }
+      } catch (e) {
+        reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+      }
+    }
+
+    function saveReports() {
+      try {
+        localStorage.setItem('trinetra_reports_v1', JSON.stringify(reports));
+      } catch (e) {
+        console.warn("Storage quota warning:", e);
+      }
+    }
+
+    function resetDemoData() {
+      reports = JSON.parse(JSON.stringify(INITIAL_REPORTS));
+      saveReports();
+      refreshAllViews();
+      showToast("Demonstration records restored to initial state.", "success");
+    }
+
+    function formatNow() {
+      const d = new Date();
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-700 border-emerald-500 text-white',
+        error: 'bg-red-700 border-red-500 text-white',
+        warning: 'bg-amber-600 border-amber-400 text-white',
+        info: 'bg-slate-900 border-slate-700 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition ${colors[type] || colors.info}`;
+      div.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>`;
+      container.appendChild(div);
+      setTimeout(() => { if (div.parentElement) div.remove(); }, 4500);
+    }
+
+    /*****************************************************************
+     * 6. NAVIGATION & VIEW ROUTER
+     *****************************************************************/
+    function navigateTo(viewName) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      // Highlight active nav button
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isMatch = btn.getAttribute('data-nav') === viewName;
+        if (isMatch) {
+          btn.classList.add('bg-slate-900', 'text-white');
+          btn.classList.remove('text-slate-700', 'bg-slate-100');
+        } else {
+          btn.classList.remove('bg-slate-900', 'text-white');
+        }
+      });
+
+      if (viewName === 'map') {
+        setTimeout(() => {
+          initPublicMap();
+          renderPublicMapMarkers();
+        }, 80);
+      } else if (viewName === 'track') {
+        renderTrackPage();
+      } else if (viewName === 'dashboards') {
+        renderEmergencyDashboard();
+        renderMunicipalDashboard();
+      } else if (viewName === 'stats') {
+        renderPerformanceDashboard();
+      } else if (viewName === 'home') {
+        renderHomeRecentList();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openSosModal() {
+      document.getElementById('sosModal').classList.remove('hidden');
+    }
+    function closeSosModal() {
+      document.getElementById('sosModal').classList.add('hidden');
+    }
+
+    /*****************************************************************
+     * 7. HOME VIEW RENDERING
+     *****************************************************************/
+    function getStatusBadgeClass(status) {
+      if (status === 'Resolved' || status === 'Verified and Closed') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      if (status === 'Awaiting Public Verification') return 'bg-amber-100 text-amber-900 border-amber-300';
+      if (status === 'Reopened') return 'bg-rose-100 text-rose-800 border-rose-300';
+      if (status === 'Action in Progress' || status === 'Work in Progress') return 'bg-sky-100 text-sky-800 border-sky-300';
+      return 'bg-slate-100 text-slate-800 border-slate-300';
+    }
+
+    function renderHomeRecentList() {
+      const container = document.getElementById('homeRecentList');
+      container.innerHTML = reports.slice(0, 5).map(r => {
+        const isEmg = r.stream === 'emergency';
+        return `
+          <div onclick="inspectReport('${r.id}')" class="cursor-pointer p-3.5 rounded-2xl border ${isEmg ? 'border-red-200 bg-red-50/40 hover:bg-red-50' : 'border-sky-200 bg-sky-50/40 hover:bg-sky-50'} transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${isEmg ? 'bg-red-600' : 'bg-sky-600'} text-white flex items-center justify-center shrink-0">
+                <i class="fa-solid ${isEmg ? 'fa-triangle-exclamation' : 'fa-city'}"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-xs font-extrabold ${isEmg ? 'text-red-700' : 'text-sky-700'}">${r.id}</span>
+                  <span class="text-sm font-bold text-slate-900 truncate">${r.category}</span>
+                </div>
+                <p class="text-xs text-slate-600 truncate mt-0.5"><i class="fa-solid fa-location-dot mr-1 text-slate-400"></i>${r.address}</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-1">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(r.status)}">${r.status}</span>
+              <span class="text-[10px] text-slate-400">${r.createdAt}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function inspectReport(id) {
+      activeTrackedReportId = id;
+      navigateTo('track');
+    }
+
+    /*****************************************************************
+     * 8. SMART REPORTING SYSTEM (DYNAMIC FORM, VOICE-TO-TEXT, GPS)
+     *****************************************************************/
+    function startReport(mode, preselectCategory = null) {
+      navigateTo('report');
+      selectReportMode(mode, preselectCategory);
+    }
+
+    function selectReportMode(mode, preselectCategory = null) {
+      currentReportMode = mode;
+      document.getElementById('submissionReceiptCard').classList.add('hidden');
+
+      // Reset option button styles
+      const btnEmg = document.getElementById('modeBtnEmergency');
+      const btnCiv = document.getElementById('modeBtnCivic');
+      const btnCall = document.getElementById('modeBtnCall');
+
+      btnEmg.className = "p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 " +
+        (mode === 'emergency' ? "bg-red-50 border-red-600 shadow-sm" : "bg-white border-slate-200 hover:border-red-300");
+      btnCiv.className = "p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 " +
+        (mode === 'civic' ? "bg-sky-50 border-sky-600 shadow-sm" : "bg-white border-slate-200 hover:border-sky-300");
+      btnCall.className = "p-4 rounded-2xl border-2 text-left transition flex items-start gap-3 " +
+        (mode === 'call' ? "bg-amber-50 border-amber-500 shadow-sm" : "bg-white border-slate-200 hover:border-amber-300");
+
+      const callPanel = document.getElementById('callForHelpPanel');
+      const formEl = document.getElementById('smartReportForm');
+
+      if (mode === 'call') {
+        callPanel.classList.remove('hidden');
+        formEl.classList.add('hidden');
+        return;
+      }
+
+      callPanel.classList.add('hidden');
+      formEl.classList.remove('hidden');
+
+      const catSelect = document.getElementById('reportCategory');
+      const banner = document.getElementById('formBanner');
+      const bannerIcon = document.getElementById('formBannerIcon');
+      const bannerTitle = document.getElementById('formBannerTitle');
+      const bannerSub = document.getElementById('formBannerSub');
+      const callBtn = document.getElementById('formInlineCallBtn');
+      const submitBtn = document.getElementById('submitReportBtn');
+      const submitBtnText = document.getElementById('submitReportBtnText');
+
+      if (mode === 'emergency') {
+        banner.className = "p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-between";
+        bannerIcon.className = "fa-solid fa-triangle-exclamation text-red-600 text-xl";
+        bannerTitle.className = "font-extrabold text-red-900 text-base";
+        bannerTitle.textContent = "Urgent Emergency Incident Report";
+        bannerSub.className = "text-xs text-red-700";
+        bannerSub.textContent = "Routed to Emergency Response Console • Separate Urgent Queue";
+        callBtn.classList.remove('hidden');
+
+        document.getElementById('emergencyPriorityField').classList.remove('hidden');
+        document.getElementById('civicWardField').classList.add('hidden');
+
+        catSelect.innerHTML = EMERGENCY_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        submitBtn.className = "w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2";
+        submitBtnText.textContent = "Submit Emergency Report";
+      } else {
+        banner.className = "p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-between";
+        bannerIcon.className = "fa-solid fa-city text-sky-600 text-xl";
+        bannerTitle.className = "font-extrabold text-sky-950 text-base";
+        bannerTitle.textContent = "Local Civic & Municipal Complaint";
+        bannerSub.className = "text-xs text-sky-700";
+        bannerSub.textContent = "Routed to Ward Municipal Officer • Includes Public Verification";
+        callBtn.classList.add('hidden');
+
+        document.getElementById('emergencyPriorityField').classList.add('hidden');
+        document.getElementById('civicWardField').classList.remove('hidden');
+
+        catSelect.innerHTML = CIVIC_CATEGORIES.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        submitBtn.className = "w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2";
+        submitBtnText.textContent = "Register Civic Complaint";
+      }
+
+      if (preselectCategory) {
+        for (let opt of catSelect.options) {
+          if (opt.value.toLowerCase().includes(preselectCategory.toLowerCase())) {
+            catSelect.value = opt.value;
+            break;
+          }
+        }
+      }
+
+      updateSmartRoutingPreview();
+    }
+
+    function updateSmartRoutingPreview() {
+      const cat = document.getElementById('reportCategory').value;
+      const badge = document.getElementById('routingPipelineBadge');
+      const details = document.getElementById('routingDetailsText');
+
+      if (currentReportMode === 'emergency') {
+        const meta = EMERGENCY_CATEGORIES.find(c => c.name === cat) || EMERGENCY_CATEGORIES[0];
+        const sev = document.getElementById('reportSeverity').value;
+        badge.className = "px-2 py-0.5 rounded bg-red-600 text-white";
+        badge.textContent = "EMERGENCY WORKFLOW";
+        details.innerHTML = `Detected Category: <strong class="text-white">${meta.name}</strong> (${sev}).<br>
+          Relevant Official Helpline: <strong class="text-amber-300">${meta.helpline}</strong> • Target Response Unit: <strong class="text-white">${meta.team}</strong>.<br>
+          <span class="text-xs text-slate-400">Note: Highlighted immediately on Emergency Response Dashboard for duty officer review.</span>`;
+      } else {
+        const meta = CIVIC_CATEGORIES.find(c => c.name === cat) || CIVIC_CATEGORIES[0];
+        const ward = document.getElementById('reportWard').value;
+        badge.className = "px-2 py-0.5 rounded bg-sky-600 text-white";
+        badge.textContent = "MUNICIPAL CIVIC WORKFLOW";
+        details.innerHTML = `Detected Ward: <strong class="text-white">${ward}</strong> • Concerned Department: <strong class="text-sky-300">${meta.dept}</strong>.<br>
+          Workflow: Auto-assigned Complaint ID → Ward Officer Action → Completion Photo → <strong class="text-emerald-300">Mandatory Citizen Verification</strong>.`;
+      }
+    }
+
+    // WEB SPEECH API VOICE-TO-TEXT
+    let speechRecognition = null;
+    let isRecordingVoice = false;
+
+    function toggleVoiceRecognition() {
+      if (isRecordingVoice) {
+        stopVoiceRecognition();
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast("Browser speech API unavailable. Using Demo Voice transcription.", "warning");
+        simulateVoiceSample();
+        return;
+      }
+
+      try {
+        speechRecognition = new SpeechRec();
+        speechRecognition.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+        speechRecognition.interimResults = true;
+        speechRecognition.continuous = false;
+
+        speechRecognition.onstart = () => {
+          isRecordingVoice = true;
+          document.getElementById('voiceStatusBox').classList.remove('hidden');
+          document.getElementById('voiceBtnText').textContent = "Listening...";
+          document.getElementById('voiceRecordBtn').classList.replace('bg-slate-900', 'bg-red-600');
+        };
+
+        speechRecognition.onresult = (event) => {
+          let transcript = '';
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            transcript += event.results[i][0].transcript;
+          }
+          document.getElementById('reportDescription').value = transcript;
+          document.getElementById('voiceConfirmWrapper').classList.remove('hidden');
+        };
+
+        speechRecognition.onerror = () => {
+          stopVoiceRecognition();
+          showToast("Microphone permission denied or unavailable. Try 'Demo Voice'.", "warning");
+        };
+
+        speechRecognition.onend = () => {
+          stopVoiceRecognition();
+        };
+
+        speechRecognition.start();
+      } catch (err) {
+        simulateVoiceSample();
+      }
+    }
+
+    function stopVoiceRecognition() {
+      isRecordingVoice = false;
+      if (speechRecognition) {
+        try { speechRecognition.stop(); } catch (e) {}
+      }
+      document.getElementById('voiceStatusBox').classList.add('hidden');
+      document.getElementById('voiceBtnText').textContent = I18N[currentLang].voiceSpeakBtn;
+      document.getElementById('voiceRecordBtn').classList.replace('bg-red-600', 'bg-slate-900');
+    }
+
+    function simulateVoiceSample() {
+      const sampleText = currentReportMode === 'emergency'
+        ? "Heavy smoke and electrical sparks coming from a transformer pole near the main market crossing. Immediate fire and electricity team needed."
+        : "Sewage drain chamber is overflowing onto the main residential lane since morning, making it difficult for children and pedestrians to pass.";
+      document.getElementById('reportDescription').value = sampleText;
+      document.getElementById('voiceConfirmWrapper').classList.remove('hidden');
+      showToast("Voice converted to editable text. Please review & confirm checkbox.", "info");
+    }
+
+    // GPS GEOLOCATION
+    function captureGPSLocation() {
+      const statusEl = document.getElementById('gpsStatusText');
+      statusEl.textContent = "Requesting device GPS permission...";
+
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation not supported by browser; using Raipur reference pin.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          document.getElementById('reportLat').value = lat;
+          document.getElementById('reportLng').value = lng;
+          statusEl.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-check-circle"></i> Live GPS Captured: ${lat}, ${lng}</span>`;
+          if (!document.getElementById('reportAddress').value) {
+            document.getElementById('reportAddress').value = `GPS Location (${lat}, ${lng}), Raipur`;
+          }
+          showToast("GPS coordinates attached to report!", "success");
+        },
+        () => {
+          // Slight realistic jitter in Raipur if permission blocked in sandboxed iframe
+          const simLat = (21.245 + Math.random() * 0.02).toFixed(5);
+          const simLng = (81.630 + Math.random() * 0.03).toFixed(5);
+          document.getElementById('reportLat').value = simLat;
+          document.getElementById('reportLng').value = simLng;
+          statusEl.innerHTML = `<span class="text-amber-700 font-semibold">Browser location restricted; pinned Raipur coordinates (${simLat}, ${simLng}).</span>`;
+        },
+        { timeout: 5000 }
+      );
+    }
+
+    // MEDIA UPLOAD PREVIEW
+    function handleMediaPreview(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedReportMediaDataUrl = e.target.result;
+        document.getElementById('reportPreviewImg').src = uploadedReportMediaDataUrl;
+        document.getElementById('reportMediaPreview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearMediaPreview() {
+      uploadedReportMediaDataUrl = null;
+      document.getElementById('reportMediaInput').value = '';
+      document.getElementById('reportMediaPreview').classList.add('hidden');
+    }
+
+    // SUBMIT SMART REPORT
+    function submitSmartReport(event) {
+      event.preventDefault();
+
+      // Require confirmation if voice transcription box is visible
+      const voiceWrap = document.getElementById('voiceConfirmWrapper');
+      if (!voiceWrap.classList.contains('hidden') && !document.getElementById('voiceConfirmCheckbox').checked) {
+        showToast("Please tick the checkbox confirming your voice-to-text transcription is accurate.", "warning");
+        return;
+      }
+
+      const category = document.getElementById('reportCategory').value;
+      const description = document.getElementById('reportDescription').value.trim();
+      const address = document.getElementById('reportAddress').value.trim();
+      const lat = parseFloat(document.getElementById('reportLat').value) || 21.2514;
+      const lng = parseFloat(document.getElementById('reportLng').value) || 81.6296;
+      const nowStr = "Today, " + formatNow();
+
+      let newRecord;
+      if (currentReportMode === 'emergency') {
+        const meta = EMERGENCY_CATEGORIES.find(c => c.name === category) || EMERGENCY_CATEGORIES[0];
+        const nextNum = 101 + reports.filter(r => r.stream === 'emergency').length;
+        const id = `EMG-2026-${nextNum}`;
+        newRecord = {
+          id,
+          stream: 'emergency',
+          category,
+          categoryGroup: meta.group,
+          severity: document.getElementById('reportSeverity').value,
+          description,
+          address,
+          ward: "Emergency Zone - Raipur",
+          lat,
+          lng,
+          status: "Awaiting Review",
+          assignedTeam: "Pending Duty Officer Review",
+          helpline: meta.helpline,
+          privacyMasked: category === "Missing Person" || category === "Medical Emergency",
+          beforePhoto: uploadedReportMediaDataUrl || makeIllustration("#b91c1c", "#dc2626", "🚨", category),
+          wipPhoto: null,
+          afterPhoto: null,
+          citizenVerifyPhoto: null,
+          createdAt: nowStr,
+          timeline: [
+            { status: "Report Submitted", time: nowStr, note: "Emergency report logged on TRINETRA." },
+            { status: "Awaiting Review", time: nowStr, note: `Routed to Emergency Console. Suggested Helpline: ${meta.helpline}.` }
+          ]
+        };
+      } else {
+        const meta = CIVIC_CATEGORIES.find(c => c.name === category) || CIVIC_CATEGORIES[0];
+        const ward = document.getElementById('reportWard').value;
+        const nextNum = 201 + reports.filter(r => r.stream === 'civic').length;
+        const id = `CIV-2026-${nextNum}`;
+        newRecord = {
+          id,
+          stream: 'civic',
+          category,
+          categoryGroup: meta.group,
+          department: meta.dept,
+          ward,
+          description,
+          address,
+          lat,
+          lng,
+          status: "Complaint Submitted",
+          assignedOfficer: "Pending Ward Officer Assignment",
+          beforePhoto: uploadedReportMediaDataUrl || makeIllustration("#0284c7", "#0ea5e9", "🏙️", category),
+          wipPhoto: null,
+          afterPhoto: null,
+          citizenVerifyPhoto: null,
+          createdAt: nowStr,
+          timeline: [
+            { status: "Complaint Submitted", time: nowStr, note: "Civic complaint registered by citizen." },
+            { status: "Department Assigned", time: nowStr, note: `Auto-routed to ${meta.dept} (${ward}).` }
+          ]
+        };
+      }
+
+      reports.unshift(newRecord);
+      saveReports();
+      lastSubmittedId = newRecord.id;
+      activeTrackedReportId = newRecord.id;
+
+      // Show Receipt Card
+      document.getElementById('smartReportForm').classList.add('hidden');
+      const receipt = document.getElementById('submissionReceiptCard');
+      receipt.classList.remove('hidden');
+      document.getElementById('receiptId').textContent = newRecord.id;
+      document.getElementById('receiptSummary').innerHTML = `
+        <div><strong>Stream:</strong> ${newRecord.stream === 'emergency' ? 'URGENT EMERGENCY RESPONSE' : 'MUNICIPAL CIVIC COMPLAINT'}</div>
+        <div><strong>Category:</strong> ${newRecord.category}</div>
+        <div><strong>Location:</strong> ${newRecord.address} (${newRecord.lat}, ${newRecord.lng})</div>
+        <div><strong>Routing Target:</strong> ${newRecord.stream === 'emergency' ? newRecord.helpline + ' Helpline / Emergency Desk' : newRecord.department + ' • ' + newRecord.ward}</div>
+        <div><strong>Current Status:</strong> <span class="font-bold text-sky-700">${newRecord.status}</span></div>
+      `;
+
+      showToast(`Report ${newRecord.id} registered successfully!`, "success");
+    }
+
+    function openTrackForReceipt() {
+      if (lastSubmittedId) activeTrackedReportId = lastSubmittedId;
+      navigateTo('track');
+    }
+
+    function resetReportForm() {
+      document.getElementById('smartReportForm').reset();
+      document.getElementById('voiceConfirmWrapper').classList.add('hidden');
+      clearMediaPreview();
+      selectReportMode(currentReportMode);
+    }
+
+    /*****************************************************************
+     * 9. INTERACTIVE PUBLIC MAP (LEAFLET.JS)
+     *****************************************************************/
+    function initPublicMap() {
+      if (leafletMap) {
+        leafletMap.invalidateSize();
+        return;
+      }
+      leafletMap = L.map('publicLeafletMap').setView([21.2514, 81.6350], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors | TRINETRA Raipur'
+      }).addTo(leafletMap);
+      mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+    }
+
+    function getMarkerVisuals(r) {
+      if (r.status === 'Resolved' || r.status === 'Verified and Closed') {
+        return { color: '#059669', icon: 'fa-check' };
+      }
+      switch (r.categoryGroup) {
+        case 'fire_accident': return { color: '#dc2626', icon: 'fa-fire' };
+        case 'medical': return { color: '#e11d48', icon: 'fa-heart-pulse' };
+        case 'disaster': return { color: '#ea580c', icon: 'fa-house-flood-water' };
+        case 'garbage': return { color: '#d97706', icon: 'fa-trash-can' };
+        case 'water': return { color: '#0284c7', icon: 'fa-faucet-drip' };
+        default: return { color: '#4f46e5', icon: 'fa-road' };
+      }
+    }
+
+    function renderPublicMapMarkers() {
+      if (!leafletMap || !mapMarkersLayer) return;
+      mapMarkersLayer.clearLayers();
+      markerRefs = {};
+
+      const typeFilter = document.getElementById('mapFilterType').value;
+      const catFilter = document.getElementById('mapFilterCategory').value;
+      const statusFilter = document.getElementById('mapFilterStatus').value;
+      const query = document.getElementById('mapSearchInput').value.trim().toLowerCase();
+
+      const filtered = reports.filter(r => {
+        if (typeFilter !== 'all' && r.stream !== typeFilter) return false;
+        if (catFilter !== 'all' && r.categoryGroup !== catFilter) return false;
+        if (statusFilter === 'active' && (r.status === 'Resolved' || r.status === 'Verified and Closed' || r.status === 'Awaiting Public Verification')) return false;
+        if (statusFilter === 'verification' && r.status !== 'Awaiting Public Verification') return false;
+        if (statusFilter === 'resolved' && r.status !== 'Resolved' && r.status !== 'Verified and Closed') return false;
+        if (query && !(`${r.id} ${r.category} ${r.address} ${r.ward}`.toLowerCase().includes(query))) return false;
+        return true;
+      });
+
+      document.getElementById('mapResultCount').textContent = filtered.length;
+      const sideList = document.getElementById('mapSideList');
+      sideList.innerHTML = '';
+
+      filtered.forEach(r => {
+        const vis = getMarkerVisuals(r);
+        const divIcon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin" style="background:${vis.color}; width:34px; height:34px;"><i class="fa-solid ${vis.icon} text-xs"></i></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -18]
+        });
+
+        // Privacy protection for vulnerable emergency reports
+        const displayAddr = r.privacyMasked ? `${r.ward} (Exact street masked for privacy)` : r.address;
+        const latestNote = r.timeline[r.timeline.length - 1]?.note || '';
+
+        const popupHtml = `
+          <div style="min-width:230px; max-width:260px; font-family:Inter,sans-serif;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-weight:800; font-size:11px; color:${vis.color};">${r.id}</span>
+              <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:99px; background:#f1f5f9;">${r.status}</span>
+            </div>
+            <div style="font-weight:800; font-size:14px; color:#0f172a; margin-bottom:4px;">${r.category}</div>
+            <img src="${r.afterPhoto || r.beforePhoto}" style="width:100%; height:105px; object-fit:cover; border-radius:8px; margin-bottom:6px;" />
+            <div style="font-size:11px; color:#475569; margin-bottom:4px;"><strong>Location:</strong> ${displayAddr}</div>
+            <div style="font-size:11px; color:#334155; background:#f8fafc; padding:5px; border-radius:6px; margin-bottom:6px;">
+              <strong>Latest Update:</strong> ${latestNote}
+            </div>
+            <button onclick="inspectReport('${r.id}')" style="width:100%; background:#0f172a; color:white; border:none; padding:6px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">
+              Open Full Timeline & Verification
+            </button>
+          </div>
+        `;
+
+        const marker = L.marker([r.lat, r.lng], { icon: divIcon }).bindPopup(popupHtml);
+        marker.addTo(mapMarkersLayer);
+        markerRefs[r.id] = marker;
+
+        // Side list card
+        const card = document.createElement('div');
+        card.className = "p-3 rounded-2xl border border-slate-200 hover:border-sky-400 cursor-pointer transition bg-slate-50/60";
+        card.onclick = () => {
+          leafletMap.setView([r.lat, r.lng], 15);
+          marker.openPopup();
+        };
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[11px] font-extrabold" style="color:${vis.color}">${r.id}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusBadgeClass(r.status)}">${r.status}</span>
+          </div>
+          <div class="font-bold text-xs text-slate-900 mt-1">${r.category}</div>
+          <div class="text-[11px] text-slate-500 truncate mt-0.5">${displayAddr}</div>
+        `;
+        sideList.appendChild(card);
+      });
+    }
+
+    /*****************************************************************
+     * 10. PUBLIC TRACKING & CITIZEN VERIFICATION SYSTEM
+     *****************************************************************/
+    function renderTrackPage() {
+      const pills = document.getElementById('trackQuickPills');
+      pills.innerHTML = reports.map(r => {
+        const isAwait = r.status === 'Awaiting Public Verification';
+        const isSelected = r.id === activeTrackedReportId;
+        return `
+          <button onclick="selectTrackedReport('${r.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+            isSelected
+              ? 'bg-slate-900 text-white border-slate-900'
+              : isAwait
+                ? 'bg-amber-50 text-amber-900 border-amber-400 hover:bg-amber-100'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }">
+            <span class="font-mono">${r.id}</span>
+            <span>• ${r.category}</span>
+            ${isAwait ? '<span class="px-1.5 py-0.2 bg-amber-500 text-white rounded text-[10px]">Verify!</span>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      if (activeTrackedReportId) {
+        selectTrackedReport(activeTrackedReportId);
+      }
+    }
+
+    function searchReportById() {
+      const val = document.getElementById('trackSearchInput').value.trim().toUpperCase();
+      if (!val) return;
+      const found = reports.find(r => r.id.toUpperCase() === val);
+      if (found) {
+        selectTrackedReport(found.id);
+      } else {
+        showToast(`No report found matching ID "${val}". Check the ID and try again.`, "error");
+      }
+    }
+
+    function selectTrackedReport(id) {
+      activeTrackedReportId = id;
+      const r = reports.find(item => item.id === id);
+      if (!r) return;
+
+      document.getElementById('trackSearchInput').value = r.id;
+      document.getElementById('trackedReportContainer').classList.remove('hidden');
+
+      const isEmg = r.stream === 'emergency';
+      const detailCard = document.getElementById('trackedDetailCard');
+
+      detailCard.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase ${isEmg ? 'bg-red-100 text-red-800' : 'bg-sky-100 text-sky-800'}">
+                ${isEmg ? 'Emergency Incident' : 'Civic Complaint'}
+              </span>
+              <span class="font-mono text-sm font-black text-slate-700">${r.id}</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-slate-900 mt-1">${r.category}</h3>
+            <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${r.privacyMasked ? r.ward + ' (Address Masked)' : r.address} • ${r.ward}</p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold border ${getStatusBadgeClass(r.status)}">${r.status}</span>
+        </div>
+
+        <p class="text-sm text-slate-700 leading-relaxed">${r.description}</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+          <div><span class="text-slate-500">${isEmg ? 'Helpline / Priority:' : 'Department:'}</span> <strong class="text-slate-900">${isEmg ? r.helpline + ' (' + r.severity + ')' : r.department}</strong></div>
+          <div><span class="text-slate-500">${isEmg ? 'Response Unit:' : 'Assigned Officer:'}</span> <strong class="text-slate-900">${isEmg ? r.assignedTeam : r.assignedOfficer}</strong></div>
+        </div>
+
+        <!-- Photographic Evidence Comparison (Before / WIP / Completion / Citizen Verification) -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Photographic Record & Proof</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+              <img src="${r.beforePhoto}" class="w-full h-32 object-cover" alt="Reported Photo" />
+              <div class="p-2 text-[11px] font-bold text-slate-700 bg-white">1. Reported Issue</div>
+            </div>
+            ${r.wipPhoto ? `
+              <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                <img src="${r.wipPhoto}" class="w-full h-32 object-cover" alt="Work in Progress" />
+                <div class="p-2 text-[11px] font-bold text-sky-700 bg-white">2. Work in Progress</div>
+              </div>
+            ` : ''}
+            ${r.afterPhoto ? `
+              <div class="rounded-2xl overflow-hidden border border-emerald-300 bg-slate-100">
+                <img src="${r.afterPhoto}" class="w-full h-32 object-cover" alt="Municipal Completion" />
+                <div class="p-2 text-[11px] font-bold text-emerald-700 bg-white">3. Municipal Completion</div>
+              </div>
+            ` : ''}
+            ${r.citizenVerifyPhoto ? `
+              <div class="rounded-2xl overflow-hidden border border-emerald-400 bg-slate-100">
+                <img src="${r.citizenVerifyPhoto}" class="w-full h-32 object-cover" alt="Citizen Verification" />
+                <div class="p-2 text-[11px] font-bold text-emerald-800 bg-emerald-50">4. Citizen Verified</div>
+              </div>
+            ` : ''}
+          </div>
+          ${r.citizenVerifyNote ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Citizen Verification Note:</strong> "${r.citizenVerifyNote}"</div>` : ''}
+        </div>
+      `;
+
+      // Show or Hide Citizen Verification Box
+      const verifyBox = document.getElementById('citizenVerificationBox');
+      if (r.stream === 'civic' && r.status === 'Awaiting Public Verification') {
+        verifyBox.classList.remove('hidden');
+        uploadedVerifyPhotoDataUrl = null;
+        document.getElementById('citizenVerifyNote').value = '';
+        document.getElementById('citizenVerifyPreview').classList.add('hidden');
+      } else {
+        verifyBox.classList.add('hidden');
+      }
+
+      // Render Timeline
+      const tl = document.getElementById('trackedTimelineList');
+      tl.innerHTML = r.timeline.map((step, idx) => {
+        const isLast = idx === r.timeline.length - 1;
+        return `
+          <div class="pl-5 relative">
+            <span class="w-3.5 h-3.5 rounded-full ${isLast ? 'bg-sky-600 ring-4 ring-sky-100' : 'bg-emerald-500'} absolute -left-[9px] top-1"></span>
+            <div class="text-xs font-extrabold text-slate-900">${step.status}</div>
+            <div class="text-[10px] font-mono text-slate-400">${step.time}</div>
+            <p class="text-xs text-slate-600 mt-1">${step.note}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Refresh pills highlight
+      document.querySelectorAll('#trackQuickPills button').forEach(btn => {
+        if (btn.textContent.includes(id)) {
+          btn.classList.add('ring-2', 'ring-sky-500');
+        } else {
+          btn.classList.remove('ring-2', 'ring-sky-500');
+        }
+      });
+    }
+
+    function handleVerifyPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedVerifyPhotoDataUrl = e.target.result;
+        const img = document.getElementById('citizenVerifyPreview');
+        img.src = uploadedVerifyPhotoDataUrl;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitCitizenVerification(isSolved) {
+      const r = reports.find(item => item.id === activeTrackedReportId);
+      if (!r) return;
+
+      const note = document.getElementById('citizenVerifyNote').value.trim();
+      if (!isSolved && !note) {
+        showToast("Please explain why the problem is not solved before rejecting.", "warning");
+        return;
+      }
+
+      const nowStr = "Today, " + formatNow();
+      if (isSolved) {
+        r.status = "Verified and Closed";
+        r.citizenVerifyNote = note || "Citizen inspected the site and confirmed work is complete.";
+        r.citizenVerifyPhoto = uploadedVerifyPhotoDataUrl || makeIllustration("#047857", "#10b981", "✅", "Citizen Verified Resolution");
+        r.timeline.push({
+          status: "Verified and Closed",
+          time: nowStr,
+          note: `Citizen confirmed completion: "${r.citizenVerifyNote}"`
+        });
+        showToast(`Complaint ${r.id} Verified & Closed! Thank you for strengthening civic accountability.`, "success");
+      } else {
+        r.status = "Reopened";
+        if (uploadedVerifyPhotoDataUrl) {
+          r.beforePhoto = uploadedVerifyPhotoDataUrl;
+        }
+        r.timeline.push({
+          status: "Reopened",
+          time: nowStr,
+          note: `Citizen rejected completion report: "${note}". Returned to municipal officer.`
+        });
+        showToast(`Complaint ${r.id} Reopened and sent back to Municipal Officer.`, "warning");
+      }
+
+      saveReports();
+      renderTrackPage();
+    }
+
+    /*****************************************************************
+     * 11. AUTHORITY DASHBOARDS (EMERGENCY & MUNICIPAL)
+     *****************************************************************/
+    function switchAuthorityTab(tab) {
+      const emgPanel = document.getElementById('emergencyDashboardPanel');
+      const munPanel = document.getElementById('municipalDashboardPanel');
+      const tabEmg = document.getElementById('tabEmergencyDash');
+      const tabMun = document.getElementById('tabMunicipalDash');
+
+      if (tab === 'emergency') {
+        emgPanel.classList.remove('hidden');
+        munPanel.classList.add('hidden');
+        tabEmg.className = "px-4 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs sm:text-sm shadow flex items-center gap-2";
+        tabMun.className = "px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700 flex items-center gap-2";
+        renderEmergencyDashboard();
+      } else {
+        emgPanel.classList.add('hidden');
+        munPanel.classList.remove('hidden');
+        tabMun.className = "px-4 py-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs sm:text-sm shadow flex items-center gap-2";
+        tabEmg.className = "px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm border border-slate-700 flex items-center gap-2";
+        renderMunicipalDashboard();
+      }
+    }
+
+    function renderEmergencyDashboard() {
+      const emgs = reports.filter(r => r.stream === 'emergency');
+      const awaiting = emgs.filter(r => r.status === 'Awaiting Review' || r.status === 'Report Submitted').length;
+      const verified = emgs.filter(r => r.status === 'Verified').length;
+      const active = emgs.filter(r => r.status === 'Action in Progress' || r.status === 'Response Assigned').length;
+      const resolved = emgs.filter(r => r.status === 'Resolved').length;
+
+      document.getElementById('emergencyKpiRow').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500 font-bold">Total Emergencies</div><div class="text-2xl font-black text-slate-900 mt-1">${emgs.length}</div></div>
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200"><div class="text-xs text-amber-800 font-bold">Awaiting Review</div><div class="text-2xl font-black text-amber-900 mt-1">${awaiting}</div></div>
+        <div class="bg-red-50 p-4 rounded-2xl border border-red-200"><div class="text-xs text-red-800 font-bold">Verified Incidents</div><div class="text-2xl font-black text-red-900 mt-1">${verified}</div></div>
+        <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200"><div class="text-xs text-sky-800 font-bold">Action in Progress</div><div class="text-2xl font-black text-sky-900 mt-1">${active}</div></div>
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200"><div class="text-xs text-emerald-800 font-bold">Resolved</div><div class="text-2xl font-black text-emerald-900 mt-1">${resolved}</div></div>
+      `;
+
+      const statusFilter = document.getElementById('emgDashFilter').value;
+      const list = emgs.filter(r => statusFilter === 'all' || r.status === statusFilter);
+
+      document.getElementById('emergencyDashList').innerHTML = list.map(r => `
+        <div class="p-4 sm:p-5 rounded-2xl border-2 border-red-100 bg-red-50/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-red-600 text-white">${r.id}</span>
+              <span class="font-extrabold text-base text-slate-900">${r.category}</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(r.status)}">${r.status}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700">${r.description}</p>
+            <div class="text-xs text-slate-500 flex flex-wrap gap-4 pt-1">
+              <span><i class="fa-solid fa-location-dot text-red-600 mr-1"></i>${r.address} (${r.lat}, ${r.lng})</span>
+              <span><i class="fa-solid fa-user-shield text-slate-600 mr-1"></i>Team: <strong>${r.assignedTeam}</strong></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <select id="emgStatusSel-${r.id}" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white">
+              <option value="Verified" ${r.status === 'Verified' ? 'selected' : ''}>Mark Verified</option>
+              <option value="Response Assigned" ${r.status === 'Response Assigned' ? 'selected' : ''}>Response Assigned</option>
+              <option value="Action in Progress" ${r.status === 'Action in Progress' ? 'selected' : ''}>Action in Progress</option>
+              <option value="Resolved" ${r.status === 'Resolved' ? 'selected' : ''}>Mark Resolved</option>
+            </select>
+            <button onclick="updateEmergencyIncident('${r.id}')" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow">
+              Update Incident
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateEmergencyIncident(id) {
+      const r = reports.find(item => item.id === id);
+      if (!r) return;
+      const newStatus = document.getElementById(`emgStatusSel-${id}`).value;
+      const meta = EMERGENCY_CATEGORIES.find(c => c.name === r.category) || EMERGENCY_CATEGORIES[0];
+
+      r.status = newStatus;
+      if (r.assignedTeam.includes('Pending')) {
+        r.assignedTeam = meta.team;
+      }
+      r.timeline.push({
+        status: newStatus,
+        time: "Today, " + formatNow(),
+        note: `Duty Officer updated emergency status to "${newStatus}" (${r.assignedTeam}).`
+      });
+
+      saveReports();
+      renderEmergencyDashboard();
+      showToast(`Emergency ${id} updated to "${newStatus}".`, "success");
+    }
+
+    function renderMunicipalDashboard() {
+      const wardF = document.getElementById('munFilterWard').value;
+      const statF = document.getElementById('munFilterStatus').value;
+
+      const civics = reports.filter(r => {
+        if (r.stream !== 'civic') return false;
+        if (wardF !== 'all' && r.ward !== wardF) return false;
+        if (statF !== 'all' && r.status !== statF) return false;
+        return true;
+      });
+
+      document.getElementById('municipalDashList').innerHTML = civics.map(r => `
+        <div class="p-4 sm:p-5 rounded-2xl border border-sky-200 bg-sky-50/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-4 max-w-2xl">
+            <img src="${r.afterPhoto || r.wipPhoto || r.beforePhoto}" class="w-20 h-20 rounded-xl object-cover border border-slate-200 shrink-0 hidden sm:block" alt="" />
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-black px-2 py-0.5 rounded bg-sky-700 text-white">${r.id}</span>
+                <span class="font-extrabold text-base text-slate-900">${r.category}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(r.status)}">${r.status}</span>
+              </div>
+              <p class="text-xs text-slate-700">${r.description}</p>
+              <div class="text-[11px] text-slate-500 flex flex-wrap gap-3 pt-1">
+                <span><strong>Ward:</strong> ${r.ward}</span>
+                <span><strong>Dept:</strong> ${r.department}</span>
+                <span><strong>Officer:</strong> ${r.assignedOfficer}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="openMunModal('${r.id}')" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+              <i class="fa-solid fa-pen-to-square mr-1"></i> Assign / Upload Completion
+            </button>
+            <button onclick="inspectReport('${r.id}')" class="px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">
+              Timeline
+            </button>
+          </div>
+        </div>
+      `).join('') || `<div class="text-center py-8 text-sm text-slate-500">No civic complaints match the selected ward/status filters.</div>`;
+    }
+
+    function openMunModal(id) {
+      const r = reports.find(item => item.id === id);
+      if (!r) return;
+      uploadedMunPhotoDataUrl = null;
+      document.getElementById('munModalReportId').value = r.id;
+      document.getElementById('munModalTitle').textContent = `${r.id} • ${r.category}`;
+      document.getElementById('munOfficerName').value = r.assignedOfficer.includes('Pending') ? 'Er. Prakash Tiwari (Junior Engineer)' : r.assignedOfficer;
+      document.getElementById('munActionNote').value = '';
+      document.getElementById('munPhotoPreview').classList.add('hidden');
+      document.getElementById('municipalActionModal').classList.remove('hidden');
+    }
+
+    function closeMunModal() {
+      document.getElementById('municipalActionModal').classList.add('hidden');
+    }
+
+    function handleMunPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        uploadedMunPhotoDataUrl = e.target.result;
+        const img = document.getElementById('munPhotoPreview');
+        img.src = uploadedMunPhotoDataUrl;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveMunicipalUpdate(event) {
+      event.preventDefault();
+      const id = document.getElementById('munModalReportId').value;
+      const r = reports.find(item => item.id === id);
+      if (!r) return;
+
+      const officer = document.getElementById('munOfficerName').value.trim();
+      const newStatus = document.getElementById('munNewStatus').value;
+      const note = document.getElementById('munActionNote').value.trim();
+      const nowStr = "Today, " + formatNow();
+
+      r.assignedOfficer = officer;
+      r.status = newStatus;
+
+      if (newStatus === 'Work in Progress') {
+        r.wipPhoto = uploadedMunPhotoDataUrl || makeIllustration("#0369a1", "#0284c7", "🚧", "WIP: Municipal Field Crew Active");
+        r.timeline.push({ status: "Work in Progress", time: nowStr, note: `${officer}: ${note}` });
+      } else if (newStatus === 'Awaiting Public Verification') {
+        r.afterPhoto = uploadedMunPhotoDataUrl || makeIllustration("#047857", "#10b981", "✅", "Completed Work Photo Proof");
+        r.timeline.push({ status: "Completion Report Uploaded", time: nowStr, note: `${officer}: ${note}` });
+        r.timeline.push({ status: "Awaiting Public Verification", time: nowStr, note: "Sent to citizen for verification decision." });
+      } else {
+        r.timeline.push({ status: newStatus, time: nowStr, note: `Assigned to ${officer}. ${note}` });
+      }
+
+      saveReports();
+      closeMunModal();
+      renderMunicipalDashboard();
+      showToast(`Complaint ${id} updated to "${newStatus}".`, "success");
+    }
+
+    /*****************************************************************
+     * 12. PUBLIC PERFORMANCE & TRANSPARENCY DASHBOARD
+     *****************************************************************/
+    function renderPerformanceDashboard() {
+      const emgs = reports.filter(r => r.stream === 'emergency');
+      const civs = reports.filter(r => r.stream === 'civic');
+
+      // Emergency Metrics
+      const emgAwait = emgs.filter(r => r.status === 'Awaiting Review' || r.status === 'Report Submitted').length;
+      const emgVerified = emgs.filter(r => r.status === 'Verified').length;
+      const emgActive = emgs.filter(r => r.status === 'Action in Progress' || r.status === 'Response Assigned').length;
+      const emgResolved = emgs.filter(r => r.status === 'Resolved').length;
+
+      document.getElementById('perfEmergencyCards').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-bold">Total Reports</div><div class="text-2xl font-black text-slate-900 mt-1">${emgs.length}</div></div>
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800 font-bold">Awaiting Review</div><div class="text-2xl font-black text-amber-900 mt-1">${emgAwait}</div></div>
+        <div class="p-3.5 rounded-2xl bg-red-50 border border-red-200"><div class="text-[11px] text-red-800 font-bold">Verified</div><div class="text-2xl font-black text-red-900 mt-1">${emgVerified}</div></div>
+        <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200"><div class="text-[11px] text-orange-800 font-bold">Active Incidents</div><div class="text-2xl font-black text-orange-900 mt-1">${emgActive}</div></div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-800 font-bold">Resolved</div><div class="text-2xl font-black text-emerald-900 mt-1">${emgResolved}</div></div>
+        <div class="p-3.5 rounded-2xl bg-slate-900 text-white"><div class="text-[11px] text-slate-300 font-bold">Avg Verification</div><div class="text-xl font-black text-amber-300 mt-1">3.2 mins</div></div>
+      `;
+
+      // Civic Metrics
+      const civProgress = civs.filter(r => r.status === 'Work in Progress' || r.status === 'Officer Assigned' || r.status === 'Complaint Submitted').length;
+      const civAwaitVerify = civs.filter(r => r.status === 'Awaiting Public Verification').length;
+      const civVerified = civs.filter(r => r.status === 'Verified and Closed').length;
+      const civReopened = civs.filter(r => r.status === 'Reopened').length;
+
+      document.getElementById('perfCivicCards').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-bold">Total Civic</div><div class="text-2xl font-black text-slate-900 mt-1">${civs.length}</div></div>
+        <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-[11px] text-sky-800 font-bold">Under Progress</div><div class="text-2xl font-black text-sky-900 mt-1">${civProgress}</div></div>
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[11px] text-amber-800 font-bold">Awaiting Verify</div><div class="text-2xl font-black text-amber-900 mt-1">${civAwaitVerify}</div></div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-800 font-bold">Verified Closed</div><div class="text-2xl font-black text-emerald-900 mt-1">${civVerified}</div></div>
+        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[11px] text-rose-800 font-bold">Reopened</div><div class="text-2xl font-black text-rose-900 mt-1">${civReopened}</div></div>
+        <div class="p-3.5 rounded-2xl bg-sky-900 text-white"><div class="text-[11px] text-sky-200 font-bold">Avg Resolution</div><div class="text-xl font-black text-cyan-300 mt-1">28.5 hrs</div></div>
+      `;
+
+      // Department-wise bars
+      const depts = [
+        { name: "Water Supply & PHE Wing", pct: 86, color: "bg-sky-600" },
+        { name: "Solid Waste & Sanitation Dept", pct: 91, color: "bg-emerald-600" },
+        { name: "Public Works & Road Maintenance", pct: 74, color: "bg-indigo-600" },
+        { name: "Municipal Electrical & Lighting Wing", pct: 94, color: "bg-cyan-600" }
+      ];
+      document.getElementById('deptPerformanceBars').innerHTML = depts.map(d => `
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-800">${d.name}</span>
+            <span class="text-slate-600">${d.pct}% Citizen Verified</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="${d.color} h-full rounded-full" style="width:${d.pct}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Ward-wise bars
+      const wards = [
+        { name: "Ward 40 – Telibandha", count: reports.filter(r => r.ward.includes('Telibandha')).length, score: 92 },
+        { name: "Ward 22 – Shankar Nagar", count: reports.filter(r => r.ward.includes('Shankar')).length, score: 88 },
+        { name: "Ward 14 – Civil Lines", count: reports.filter(r => r.ward.includes('Civil')).length, score: 85 },
+        { name: "Ward 62 – Devendra Nagar", count: reports.filter(r => r.ward.includes('Devendra')).length, score: 95 }
+      ];
+      document.getElementById('wardPerformanceBars').innerHTML = wards.map(w => `
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-800">${w.name} (${w.count} records)</span>
+            <span class="text-emerald-700">${w.score}% Accountability Score</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="bg-emerald-600 h-full rounded-full" style="width:${w.score}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function refreshAllViews() {
+      renderHomeRecentList();
+      if (leafletMap) renderPublicMapMarkers();
+      renderTrackPage();
+      renderEmergencyDashboard();
+      renderMunicipalDashboard();
+      renderPerformanceDashboard();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadReports();
+      selectReportMode('emergency');
+      renderHomeRecentList();
+      navigateTo('home');
+    });
+
+    // Medical assistance prototype: browser-local demo records, not live provider feeds.
+    const medHelplines = [
+      ['Unified Emergency Response','112','Emergency'],['Police','100','Emergency'],['Fire & Rescue','101','Emergency'],['Ambulance','102','Medical'],['Ambulance / Medical Emergency','108','Medical'],['Women Helpline','181','Women & child safety'],['Women in Distress','1091','Women & child safety'],['Child Helpline','1098','Women & child safety'],['Cybercrime Reporting','1930','Public safety'],['LPG Gas Leak Emergency','1906','Public safety'],['National Narcotics Helpline','1933','Public safety'],['Road Accident Assistance','1073','Accident & disaster'],['National Highway Assistance','1033','Accident & disaster'],['Disaster Management','1070','Accident & disaster'],['Senior Citizen Helpline','14567','Public assistance'],['Disability Helpline','14456','Public assistance'],['Railway Assistance','139','Public assistance'],['Tourist Helpline','1363','Public assistance'],['Consumer Helpline','1915','Public assistance'],['UIDAI Helpline','1947','Public assistance']
+    ];
+    let medDonors = JSON.parse(localStorage.getItem('trinetra_demo_donors') || 'null') || [
+      {name:'Demo Donor A',group:'O+',area:'Raipur',phone:'0000000000',consent:true,updated:'Demo record'},
+      {name:'Demo Donor B',group:'B+',area:'Mandu',phone:'0000000000',consent:true,updated:'Demo record'},
+      {name:'Demo Donor C',group:'AB-',area:'Indore',phone:'0000000000',consent:true,updated:'Demo record'}
+    ];
+    let medProviders = JSON.parse(localStorage.getItem('trinetra_demo_provider_updates') || '[]');
+    const medAmbulances = [
+      {name:'City Care Ambulance (Demo)',phone:'0000000000',area:'Raipur',type:'Basic Life Support',status:'Available',updated:'Demo dataset'},
+      {name:'Rapid Response Unit (Demo)',phone:'0000000000',area:'Indore',type:'Advanced Life Support',status:'Availability unknown',updated:'Demo dataset'},
+      {name:'Community Ambulance (Demo)',phone:'0000000000',area:'Mandu',type:'Basic Life Support',status:'Availability unknown',updated:'Demo dataset'}
+    ];
+    const medHospitals = [
+      {name:'District Hospital (Demo)',area:'Mandu, Madhya Pradesh',phone:'0000000000',beds:{General:12,ICU:2,Oxygen:4,Ventilator:1},updated:'Demo data • not live'},
+      {name:'City Multispeciality Hospital (Demo)',area:'Indore, Madhya Pradesh',phone:'0000000000',beds:{General:18,ICU:3,Oxygen:6,Ventilator:2},updated:'Demo data • not live'},
+      {name:'Community Health Centre (Demo)',area:'Dhar, Madhya Pradesh',phone:'0000000000',beds:{General:8,ICU:0,Oxygen:2,Ventilator:0},updated:'Demo data • not live'}
+    ];
+    function medCard(title,sub,body,tag='DEMO') { return `<article class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="flex items-start justify-between gap-3"><div><h3 class="font-extrabold text-slate-900">${title}</h3><p class="text-xs text-slate-500 mt-1">${sub}</p></div><span class="text-[10px] font-black tracking-wide bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2 py-1">${tag}</span></div><div class="mt-3">${body}</div></article>`; }
+    function renderHelplines(){const el=document.getElementById('helplineGrid');if(!el)return;el.innerHTML=medHelplines.map(([n,num,cat])=>medCard(n,cat,`<a class="inline-flex items-center gap-2 text-sky-700 font-black text-lg" href="tel:${num}"><i class="fa-solid fa-phone"></i>${num}</a>`,'DIRECTORY')).join('');}
+    function switchMedicalTab(tab){document.querySelectorAll('.med-panel').forEach(x=>x.classList.add('hidden'));document.getElementById('med-'+tab)?.classList.remove('hidden');document.querySelectorAll('.med-tab').forEach(b=>{const on=b.dataset.medtab===tab;b.classList.toggle('bg-slate-900',on);b.classList.toggle('text-white',on);b.classList.toggle('bg-white',!on);});if(tab==='ambulance')renderAmbulances();if(tab==='blood')renderDonors();if(tab==='hospitals')renderHospitals();}
+    function renderAmbulances(){const q=(document.getElementById('ambSearch')?.value||'').toLowerCase(),a=document.getElementById('ambAvailability')?.value||'all',t=document.getElementById('ambType')?.value||'all';const rows=medAmbulances.filter(x=>(x.name+' '+x.area).toLowerCase().includes(q)&&(a==='all'||x.status==='Available')&&(t==='all'||x.type===t));document.getElementById('ambulanceList').innerHTML=rows.map(x=>medCard(x.name,x.area,`<p class="text-sm">${x.type} • ${x.status}</p><p class="text-xs text-slate-500 mt-1">Updated: ${x.updated}</p><a href="tel:${x.phone}" class="inline-block mt-3 bg-slate-900 text-white rounded-lg px-3 py-2 text-sm font-bold">Call provider</a>`)).join('')||'<p class="text-sm text-slate-500">No matching listed provider.</p>';}
+    function renderDonors(){const g=document.getElementById('bloodGroup')?.value||'all',q=(document.getElementById('donorCity')?.value||'').toLowerCase();const rows=medDonors.filter(x=>x.consent&&(g==='all'||x.group===g)&&x.area.toLowerCase().includes(q));document.getElementById('donorList').innerHTML=rows.map(x=>medCard(x.name,`${x.group} • ${x.area}`,`<p class="text-xs text-slate-500">Availability and eligibility not medically verified • ${x.updated}</p><a href="tel:${x.phone}" class="inline-block mt-3 bg-sky-700 text-white rounded-lg px-3 py-2 text-sm font-bold">Contact (demo)</a>`)).join('')||'<p class="text-sm text-slate-500">No consenting demo profiles match this search.</p>';}
+    function registerDonor(){const name=document.getElementById('donorName').value.trim(),area=document.getElementById('donorLocality').value.trim(),phone=document.getElementById('donorContact').value.trim();if(!name||!area||!phone||!document.getElementById('donorConsent').checked){showToast('Enter details and confirm consent to register.','warning');return;}medDonors.push({name,group:document.getElementById('donorNewGroup').value,area,phone,consent:true,updated:new Date().toLocaleString()});localStorage.setItem('trinetra_demo_donors',JSON.stringify(medDonors));renderDonors();showToast('Demo donor profile saved in this browser.','success');}
+    function renderHospitals(){const q=(document.getElementById('hospitalSearch')?.value||'').toLowerCase(),f=document.getElementById('bedFilter')?.value||'all';const rows=medHospitals.filter(x=>(x.name+' '+x.area).toLowerCase().includes(q)&&(f==='all'||x.beds[f]>0));document.getElementById('hospitalList').innerHTML=rows.map(x=>medCard(x.name,x.area,`<div class="grid grid-cols-2 gap-2 text-xs">${Object.entries(x.beds).map(([k,v])=>`<div class="rounded-lg bg-slate-50 p-2"><b>${k}</b><div class="text-lg font-black">${v}</div><span class="text-slate-500">sample count</span></div>`).join('')}</div><p class="text-xs text-amber-700 mt-2">${x.updated} • Call to confirm before travel</p><a href="tel:${x.phone}" class="inline-block mt-2 bg-slate-900 text-white rounded-lg px-3 py-2 text-sm font-bold">Call hospital</a>`)).join('')||'<p class="text-sm text-slate-500">No matching hospital records.</p>';}
+    function requestMedLocation(){if(!navigator.geolocation){showToast('Location is not supported by this browser.','warning');return;}navigator.geolocation.getCurrentPosition(p=>showToast(`Location received (${p.coords.latitude.toFixed(3)}, ${p.coords.longitude.toFixed(3)}). No live provider feed is connected.`,'success'),()=>showToast('Location permission was not granted. You can search by locality.','warning'));}
+    function saveProviderUpdate(){const n=document.getElementById('providerName').value.trim(),p=document.getElementById('providerPhone').value.trim(),a=document.getElementById('providerArea').value.trim(),u=document.getElementById('providerUpdate').value.trim();if(!n||!p||!a||!u){showToast('Complete all provider update fields.','warning');return;}medProviders.push({type:document.getElementById('providerType').value,name:n,phone:p,area:a,update:u,updated:new Date().toLocaleString()});localStorage.setItem('trinetra_demo_provider_updates',JSON.stringify(medProviders));document.getElementById('providerMessage').textContent='Saved locally for this browser only. Production provider authentication and AWS sync are not configured.';showToast('Demo provider update saved locally.','success');}
+    document.addEventListener('DOMContentLoaded',()=>{renderHelplines();renderAmbulances();renderDonors();renderHospitals();});
+
+  </script>
+</body>
+</html>
